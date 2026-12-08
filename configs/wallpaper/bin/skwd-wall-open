@@ -20,7 +20,9 @@ if [[ "$MODE" == "sandy" || "$MODE" == "radial" ]]; then
     skwd-helm ui close >/dev/null 2>&1 || true
   fi
   if is_radial_running; then
-    kill_radial
+    if ! qs -p "$RADIAL_DIR" ipc call radial dismiss >/dev/null 2>&1; then
+      kill_radial
+    fi
     exit 0
   fi
   # Sync any newly added wallpapers into 1280x720 radial-thumbs
