@@ -59,13 +59,32 @@ fi
 
 if [[ -f "$CONFIG_FILE" ]]; then
   python3 - "$CONFIG_FILE" "$MODE" <<'PY'
-import json, os, sys
+import json, os, subprocess, sys
 path, mode = sys.argv[1], sys.argv[2]
 with open(path, "r", encoding="utf-8") as f:
     raw = f.read().lstrip()
 cfg, _ = json.JSONDecoder().raw_decode(raw)
 
-cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})["displayMode"] = mode
+ws = cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})
+ws["displayMode"] = mode
+ws["startPosition"] = "applied"
+
+try:
+    cur_out = subprocess.check_output(["skwd-helm", "current", "--json"], text=True, stderr=subprocess.DEVNULL)
+    cur_data = json.loads(cur_out)
+    cur_path = ""
+    if cur_data.get("outputs"):
+        cur_path = cur_data["outputs"][0].get("current") or cur_data["outputs"][0].get("path") or ""
+    if cur_path:
+        list_out = subprocess.check_output(["skwd-helm", "list", "--json"], text=True, stderr=subprocess.DEVNULL)
+        list_data = json.loads(list_out)
+        for item in list_data.get("wallpapers", []):
+            if item.get("path") == cur_path and item.get("key"):
+                ws["lastAppliedKey"] = item["key"]
+                break
+except Exception:
+    pass
+
 outputs = cfg.get("pickerLayouts", {}).get("outputs", {})
 for out in outputs.values():
     vals = out.get("values")

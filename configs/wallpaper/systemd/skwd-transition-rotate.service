@@ -1,5 +1,5 @@
 [Unit]
-Description=Curated SKWD-Wall Transition Rotator (drawing, sand-galaxy, ink-splash, photo-cutout, sand-bloom)
+Description=Curated SKWD-Wall Transition Rotator (drawing, ink-splash, sand-bloom)
 After=skwd-walld.service
 PartOf=skwd-walld.service
 

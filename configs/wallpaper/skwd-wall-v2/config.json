@@ -7,6 +7,7 @@
       "cornersSame": true,
       "displayMode": "slices",
       "expandedWidth": 600.0,
+      "lastAppliedKey": "static:crane.png",
       "loopAround": true,
       "roundCorners": true,
       "savedLayouts": [
@@ -39,6 +40,7 @@
       "sliceShadows": false,
       "sliceSpacing": 8.0,
       "sliceWidth": 75.0,
+      "startPosition": "applied",
       "visibleCount": 14.0
     }
   },
@@ -46,7 +48,7 @@
     "autoPrepare": true,
     "device": "cpu",
     "durationMs": 1800,
-    "enabled": true,
+    "enabled": false,
     "ink": "plain",
     "onBattery": true,
     "pack": "/home/amatrasu/.local/share/skwd-wall-v2/models/drawing/pack.json",
@@ -61,10 +63,10 @@
   "general": {
     "applyOnPickerMonitor": true,
     "filterBarVisibility": "hover",
+    "notifyOnWallpaperChange": false,
     "randomIncludeVideo": false,
     "randomIncludeWE": true,
-    "randomRotate": false,
-    "notifyOnWallpaperChange": false
+    "randomRotate": false
   },
   "launch": {
     "animation": "fade"
@@ -310,7 +312,7 @@
     "previewFps": 45,
     "sandQuality": "full",
     "sandSharp": true,
-    "shader": "sand-bloom"
+    "shader": "sand-maelstrom"
   },
   "videoPreview": {},
   "wallpaperMute": true
