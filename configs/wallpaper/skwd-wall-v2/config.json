@@ -7,7 +7,7 @@
       "cornersSame": true,
       "displayMode": "slices",
       "expandedWidth": 600.0,
-      "lastAppliedKey": "static:crane.png",
+      "lastAppliedKey": "static:laundry.jpg",
       "loopAround": true,
       "roundCorners": true,
       "savedLayouts": [
@@ -230,7 +230,7 @@
           "components.wallpaperSelector.sliceSpacing": 8.0,
           "components.wallpaperSelector.sliceStageX": null,
           "components.wallpaperSelector.sliceStageY": null,
-          "components.wallpaperSelector.sliceWidth": 75.0,
+          "components.wallpaperSelector.sliceWidth": 75,
           "components.wallpaperSelector.tagCloudHeight": null,
           "components.wallpaperSelector.tagCloudOffsetX": null,
           "components.wallpaperSelector.tagCloudOffsetY": null,
@@ -303,16 +303,16 @@
     "style": "vibrant"
   },
   "transition": {
-    "durationMs": 1500,
+    "durationMs": 1400,
     "enabled": true,
-    "family": "sand",
+    "family": "break",
     "fps": 45,
     "presetTiming": true,
     "preview": true,
     "previewFps": 45,
     "sandQuality": "full",
     "sandSharp": true,
-    "shader": "sand-maelstrom"
+    "shader": "ink-splash"
   },
   "videoPreview": {},
   "wallpaperMute": true

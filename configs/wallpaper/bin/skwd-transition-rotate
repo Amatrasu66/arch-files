@@ -2,7 +2,6 @@
 import fcntl
 import json
 import os
-import subprocess
 
 CONFIG_PATH = os.path.expanduser("~/.config/skwd-wall-v2/config.json")
 LAST_WALL_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/last-wallpaper.json")
@@ -56,31 +55,6 @@ def main():
 
         choice = CURATED[idx]
 
-        # If the skwd-wall-v2 picker UI is currently open, update via `skwd-helm ui set`
-        # so we don't trigger an external config.json reload that resets the slicer to index 0.
-        picker_running = (
-            subprocess.run(["pgrep", "-x", "skwd-wall-v2"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
-            == 0
-        )
-        if picker_running:
-            if choice["mode"] == "drawing":
-                pairs = [
-                    ("drawing.enabled", "true"),
-                    ("drawing.ink", choice["ink"]),
-                ]
-            else:
-                pairs = [
-                    ("drawing.enabled", "false"),
-                    ("transition.enabled", "true"),
-                    ("transition.family", choice["family"]),
-                    ("transition.shader", choice["shader"]),
-                    ("transition.durationMs", str(choice["durationMs"])),
-                    ("transition.presetTiming", "true"),
-                ]
-            for k, v in pairs:
-                subprocess.run(["skwd-helm", "ui", "set", k, v], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return
-
         if not os.path.exists(CONFIG_PATH):
             return
 
@@ -90,6 +64,17 @@ def main():
 
         cfg.setdefault("drawing", {})
         cfg.setdefault("transition", {})
+        ws = cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})
+        ws["startPosition"] = "applied"
+
+        try:
+            lw = json.loads(cur_wall)
+            lw_path = lw.get("path", "")
+            lw_type = lw.get("type", "static")
+            if lw_path:
+                ws["lastAppliedKey"] = f"{lw_type}:{os.path.basename(lw_path)}"
+        except Exception:
+            pass
 
         if choice["mode"] == "drawing":
             cfg["drawing"]["enabled"] = True

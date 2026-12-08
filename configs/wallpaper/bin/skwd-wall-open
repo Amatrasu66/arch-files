@@ -57,10 +57,12 @@ if pgrep -x skwd-wall-v2 >/dev/null 2>&1; then
   fi
 fi
 
+PICKER_CFG_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/skwd-wall-v2/picker-cfg"
 if [[ -f "$CONFIG_FILE" ]]; then
-  python3 - "$CONFIG_FILE" "$MODE" <<'PY'
+  mkdir -p "$PICKER_CFG_DIR"
+  python3 - "$CONFIG_FILE" "$MODE" "$PICKER_CFG_DIR/config.json" <<'PY'
 import json, os, subprocess, sys
-path, mode = sys.argv[1], sys.argv[2]
+path, mode, picker_path = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(path, "r", encoding="utf-8") as f:
     raw = f.read().lstrip()
 cfg, _ = json.JSONDecoder().raw_decode(raw)
@@ -91,12 +93,14 @@ for out in outputs.values():
     if isinstance(vals, dict):
         vals["components.wallpaperSelector.displayMode"] = mode
 
-tmp = path + ".tmp"
-with open(tmp, "w", encoding="utf-8") as f:
-    json.dump(cfg, f, indent=2)
-    f.write("\n")
-os.replace(tmp, path)
+for target in (path, picker_path):
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    os.replace(tmp, target)
 PY
+  export SKWD_WALL_V2_CONFIG="$PICKER_CFG_DIR"
 fi
 
 exec skwd-wall-v2
