@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE="${1:-slices}"
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/skwd-wall-v2/config.json"
+RADIAL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/skwd-wall-v2/radial-wheel"
+export SKWD_DRAWING_HOME="${SKWD_DRAWING_HOME:-$HOME/.local/share/skwd-wall-v2/models/drawing}"
+
+is_radial_running() {
+  pgrep -f "qs -p $RADIAL_DIR" >/dev/null 2>&1
+}
+
+kill_radial() {
+  pkill -f "qs -p $RADIAL_DIR" >/dev/null 2>&1 || true
+}
+
+if [[ "$MODE" == "sandy" || "$MODE" == "radial" ]]; then
+  # Close slices picker if open
+  if pgrep -x skwd-wall-v2 >/dev/null 2>&1; then
+    skwd-helm ui close >/dev/null 2>&1 || true
+  fi
+  if is_radial_running; then
+    kill_radial
+    exit 0
+  fi
+  # Sync any newly added wallpapers into 1280x720 radial-thumbs
+  python3 - <<'PY' >/dev/null 2>&1 || true
+import glob, os, subprocess
+src_dir = os.path.expanduser("~/Pictures/Wallpapers")
+dst_dir = os.path.expanduser("~/.cache/skwd-wall-v2/radial-thumbs")
+os.makedirs(dst_dir, exist_ok=True)
+for src in glob.glob(os.path.join(src_dir, "*")):
+    ext = os.path.splitext(src)[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
+        continue
+    stem = os.path.splitext(os.path.basename(src))[0]
+    dst = os.path.join(dst_dir, stem + ".jpg")
+    if not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst):
+        subprocess.run([
+            "ffmpeg", "-y", "-v", "error", "-i", src,
+            "-vf", "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720",
+            "-q:v", "2", dst
+        ], check=False)
+PY
+  exec qs -p "$RADIAL_DIR"
+fi
+
+# Slices (or other skwd-wall-v2 mode)
+kill_radial
+
+if pgrep -x skwd-wall-v2 >/dev/null 2>&1; then
+  CURRENT_MODE="$(skwd-helm ui state 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("mode",""))' 2>/dev/null || true)"
+  if [[ "$CURRENT_MODE" == "$MODE" ]]; then
+    exec skwd-helm ui close
+  else
+    exec skwd-helm ui mode "$MODE"
+  fi
+fi
+
+if [[ -f "$CONFIG_FILE" ]]; then
+  python3 - "$CONFIG_FILE" "$MODE" <<'PY'
+import json, sys
+path, mode = sys.argv[1], sys.argv[2]
+with open(path, "r", encoding="utf-8") as f:
+    cfg = json.load(f)
+
+cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})["displayMode"] = mode
+outputs = cfg.get("pickerLayouts", {}).get("outputs", {})
+for out in outputs.values():
+    vals = out.get("values")
+    if isinstance(vals, dict):
+        vals["components.wallpaperSelector.displayMode"] = mode
+
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, indent=2)
+    f.write("\n")
+PY
+fi
+
+exec skwd-wall-v2

@@ -119,6 +119,7 @@ output "HDMI-A-1"{
 layout {
     // Set gaps around windows in logical pixels.
     gaps 16
+    background-color "transparent"
 
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
@@ -166,7 +167,7 @@ layout {
         width 2
 
         // Color of the ring on the active monitor.
-        active-color "#cba6f788"
+        active-color "#7aa2f7aa"
 
         // Color of the ring on inactive monitors.
         inactive-color "#31324400"
@@ -252,7 +253,7 @@ layout {
 // spawn-at-startup "quickshell"
 
 // Swaybg is managed automatically by systemd as swaybg.service (graphical-session.target)
-// spawn-at-startup "swaybg" "-i" "~/.config/backgrounds/floral-dark.jpg" "-m" "fill"
+// spawn-at-startup "swaybg" "-i" "/home/amatrasu/.config/backgrounds/floral-dark.jpg" "-m" "fill"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
@@ -343,6 +344,32 @@ window-rule {
     clip-to-geometry true
 }
 
+// Replicate Kitty's glassmorphic blur on the Fuzzel application launcher
+layer-rule {
+    match namespace="^launcher$"
+    geometry-corner-radius 14
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+// SKWD-Wall v2 Niri backdrop integration
+layer-rule {
+    match namespace="^skwd-paper-backdrop$"
+    place-within-backdrop true
+}
+
+layer-rule {
+    match namespace="^skwd-paper-stationary$"
+    place-within-backdrop true
+}
+
+overview {
+    workspace-shadow { off; }
+}
+
 binds {
     // Keys consist of modifiers separated by + signs, followed by an XKB key name
     // in the end. To find an XKB name for a particular key, you may use a program
@@ -369,7 +396,8 @@ binds {
     Mod+I hotkey-overlay-title="Toggle Dynamic Island (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "island"; }
     Mod+B hotkey-overlay-title="Bluetooth Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "bluetooth"; }
     Mod+Shift+W hotkey-overlay-title="Wi-Fi Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "wifi"; }
-    Mod+Alt+W hotkey-overlay-title="Wallpaper Selector (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "wallpapers"; }
+    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "slices"; }
+    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "sandy"; }
     Mod+Shift+A hotkey-overlay-title="Audio Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "sound"; }
     Mod+Shift+D hotkey-overlay-title="Display Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "display"; }
     Mod+N hotkey-overlay-title="Notification Center (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "notifhistory"; }
@@ -381,8 +409,8 @@ binds {
     Mod+Shift+Comma hotkey-overlay-title="Settings (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "settings"; }
     Mod+Shift+C hotkey-overlay-title="Calendar (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "calendar"; }
     Mod+Shift+M hotkey-overlay-title="Media Player (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "media"; }
-    Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "lock-session"; }
-    Super+Alt+Shift+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "lock-session"; }
+    Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "/home/amatrasu/.local/bin/lock-session"; }
+    Super+Alt+Shift+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "/home/amatrasu/.local/bin/lock-session"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
@@ -614,7 +642,7 @@ binds {
     Mod+Shift+Equal { set-window-height "+10%"; }
 
     // Clipboard history manager
-    Mod+V hotkey-overlay-title="Clipboard History" { spawn "modesty-clipboard"; }
+    Mod+V hotkey-overlay-title="Clipboard History" { spawn "/home/amatrasu/.local/bin/modesty-clipboard"; }
 
     // Move the focused window between the floating and the tiling layout.
     Mod+Alt+V   { toggle-window-floating; }
