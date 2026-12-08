@@ -1,0 +1,13 @@
+[Unit]
+Description=Curated SKWD-Wall Transition Rotator (drawing, sand-galaxy, ink-splash, photo-cutout, sand-bloom)
+After=skwd-walld.service
+PartOf=skwd-walld.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/skwd-helm watch --exec '/home/amatrasu/.local/bin/skwd-transition-rotate'
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

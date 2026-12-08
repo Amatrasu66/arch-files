@@ -301,16 +301,16 @@
     "style": "vibrant"
   },
   "transition": {
-    "durationMs": 1400,
+    "durationMs": 1500,
     "enabled": true,
-    "family": "studio",
+    "family": "sand",
     "fps": 45,
     "presetTiming": true,
     "preview": true,
     "previewFps": 45,
     "sandQuality": "full",
     "sandSharp": true,
-    "shader": "crop-relay"
+    "shader": "sand-bloom"
   },
   "videoPreview": {},
   "wallpaperMute": true

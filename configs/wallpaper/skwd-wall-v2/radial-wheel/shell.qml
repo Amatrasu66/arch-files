@@ -9,6 +9,21 @@ ShellRoot {
     property var wallpapers: []
     property int currentIndex: 0
     property real animIndex: 0.0
+    property color accentColor: "#7aa2f7"
+
+    Process {
+        id: colorProc
+        command: ["cat", "/home/amatrasu/.cache/skwd-wall-v2/colors.json"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const c = JSON.parse(this.text);
+                    if (c && c.primary) root.accentColor = c.primary;
+                } catch (e) {}
+            }
+        }
+    }
 
     Behavior on animIndex {
         NumberAnimation {
@@ -251,8 +266,8 @@ ShellRoot {
                     ctx.arc(hubX, hubY, hubR, 0, Math.PI * 2);
                     ctx.fillStyle = "rgba(14, 16, 22, 0.92)";
                     ctx.fill();
-                    ctx.lineWidth = 1.6;
-                    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = root.accentColor;
                     ctx.stroke();
 
                     const numStr = String(root.currentIndex + 1).padStart(2, "0");
@@ -267,6 +282,47 @@ ShellRoot {
                     ctx.fillText("ALL", hubX - 8, hubY + 8);
                     ctx.fillText("/ " + total, hubX - 8, hubY + 19);
                     ctx.restore();
+                }
+            }
+
+            // Subtle bottom-left metadata pill (name + resolution)
+            Rectangle {
+                visible: root.wallpapers.length > 0 && root.wallpapers[root.currentIndex] !== undefined
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 24
+                anchors.bottomMargin: 20
+                height: 30
+                width: metaRow.implicitWidth + 24
+                radius: 15
+                color: "#cc0e1016"
+                border.color: root.accentColor
+                border.width: 1
+
+                Row {
+                    id: metaRow
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Text {
+                        text: {
+                            const wp = root.wallpapers[root.currentIndex];
+                            if (!wp || !wp.name) return "";
+                            const dot = wp.name.lastIndexOf(".");
+                            return dot > 0 ? wp.name.substring(0, dot) : wp.name;
+                        }
+                        color: "#ffffff"
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                    Text {
+                        text: {
+                            const wp = root.wallpapers[root.currentIndex];
+                            return (wp && wp.width && wp.height) ? (wp.width + "×" + wp.height) : "";
+                        }
+                        color: "#a6ffffff"
+                        font.pixelSize: 11
+                    }
                 }
             }
 

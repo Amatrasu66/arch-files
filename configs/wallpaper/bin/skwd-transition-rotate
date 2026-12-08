@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+import fcntl
+import json
+import os
+
+CONFIG_PATH = os.path.expanduser("~/.config/skwd-wall-v2/config.json")
+LAST_WALL_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/last-wallpaper.json")
+LAST_SEEN_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-last-wall")
+STATE_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-transition-idx")
+LOCK_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
+
+CURATED = [
+    {"mode": "drawing", "ink": "plain"},
+    {"mode": "shader", "family": "sand", "shader": "sand-galaxy", "durationMs": 1500},
+    {"mode": "shader", "family": "break", "shader": "ink-splash", "durationMs": 1400},
+    {"mode": "shader", "family": "studio", "shader": "photo-cutout", "durationMs": 1400},
+    {"mode": "shader", "family": "sand", "shader": "sand-bloom", "durationMs": 1500},
+]
+
+def current_wallpaper_key():
+    if not os.path.exists(LAST_WALL_PATH):
+        return ""
+    try:
+        with open(LAST_WALL_PATH, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+def main():
+    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
+    with open(LOCK_PATH, "w", encoding="utf-8") as lockf:
+        fcntl.flock(lockf, fcntl.LOCK_EX)
+
+        cur_wall = current_wallpaper_key()
+        if not cur_wall:
+            return
+        if os.path.exists(LAST_SEEN_PATH):
+            try:
+                with open(LAST_SEEN_PATH, "r", encoding="utf-8") as f:
+                    if f.read().strip() == cur_wall:
+                        return
+            except Exception:
+                pass
+        with open(LAST_SEEN_PATH, "w", encoding="utf-8") as f:
+            f.write(cur_wall)
+
+        idx = 0
+        if os.path.exists(STATE_PATH):
+            try:
+                with open(STATE_PATH, "r", encoding="utf-8") as f:
+                    idx = (int(f.read().strip()) + 1) % len(CURATED)
+            except Exception:
+                idx = 0
+
+        with open(STATE_PATH, "w", encoding="utf-8") as f:
+            f.write(str(idx))
+
+        if not os.path.exists(CONFIG_PATH):
+            return
+
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            raw = f.read().lstrip()
+        cfg, _ = json.JSONDecoder().raw_decode(raw)
+
+        choice = CURATED[idx]
+        cfg.setdefault("drawing", {})
+        cfg.setdefault("transition", {})
+
+        if choice["mode"] == "drawing":
+            cfg["drawing"]["enabled"] = True
+            cfg["drawing"]["ink"] = choice["ink"]
+        else:
+            cfg["drawing"]["enabled"] = False
+            cfg["transition"]["enabled"] = True
+            cfg["transition"]["family"] = choice["family"]
+            cfg["transition"]["shader"] = choice["shader"]
+            cfg["transition"]["durationMs"] = choice["durationMs"]
+            cfg["transition"]["presetTiming"] = True
+
+        tmp_path = CONFIG_PATH + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+            f.write("\n")
+        os.replace(tmp_path, CONFIG_PATH)
+
+if __name__ == "__main__":
+    main()

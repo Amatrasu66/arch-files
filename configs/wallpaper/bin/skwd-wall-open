@@ -59,10 +59,11 @@ fi
 
 if [[ -f "$CONFIG_FILE" ]]; then
   python3 - "$CONFIG_FILE" "$MODE" <<'PY'
-import json, sys
+import json, os, sys
 path, mode = sys.argv[1], sys.argv[2]
 with open(path, "r", encoding="utf-8") as f:
-    cfg = json.load(f)
+    raw = f.read().lstrip()
+cfg, _ = json.JSONDecoder().raw_decode(raw)
 
 cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})["displayMode"] = mode
 outputs = cfg.get("pickerLayouts", {}).get("outputs", {})
@@ -71,9 +72,11 @@ for out in outputs.values():
     if isinstance(vals, dict):
         vals["components.wallpaperSelector.displayMode"] = mode
 
-with open(path, "w", encoding="utf-8") as f:
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
     json.dump(cfg, f, indent=2)
     f.write("\n")
+os.replace(tmp, path)
 PY
 fi
 
