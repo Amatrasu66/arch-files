@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync Niri focus-ring active-color from SKWD-Wall colors.json
+After=skwd-walld.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/skwd-niri-border-sync

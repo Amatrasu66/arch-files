@@ -1,11 +1,12 @@
 [Unit]
-Description=Curated SKWD-Wall Transition Rotator (drawing, ink-splash, sand-bloom)
+Description=Curated SKWD-Wall Transition Rotator (crossfade, sketch, blue sketch, studio-vector)
 After=skwd-walld.service
 PartOf=skwd-walld.service
 
 [Service]
 Type=simple
 ExecStart=/usr/bin/skwd-helm watch --exec '/home/amatrasu/.local/bin/skwd-transition-rotate'
+ExecStartPost=/home/amatrasu/.local/bin/skwd-transition-rotate --hold
 Restart=on-failure
 RestartSec=3
 

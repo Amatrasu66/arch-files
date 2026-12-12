@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch SKWD-Wall colors.json for Niri focus-ring updates
+StartLimitIntervalSec=0
+
+[Path]
+PathChanged=%h/.cache/skwd-wall-v2/colors.json
+TriggerLimitIntervalSec=1s
+TriggerLimitBurst=50
+
+[Install]
+WantedBy=default.target

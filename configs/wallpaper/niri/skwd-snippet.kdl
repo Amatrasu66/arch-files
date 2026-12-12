@@ -1,0 +1,25 @@
+    }
+}
+
+// SKWD-Wall v2 Niri backdrop integration
+layer-rule {
+    match namespace="^skwd-paper-backdrop$"
+    place-within-backdrop true
+}
+
+layer-rule {
+    match namespace="^skwd-paper-stationary$"
+    place-within-backdrop true
+}
+
+overview {
+    workspace-shadow { off; }
+}
+
+    Mod+I hotkey-overlay-title="Toggle Dynamic Island (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "island"; }
+    Mod+B hotkey-overlay-title="Bluetooth Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "bluetooth"; }
+    Mod+Shift+W hotkey-overlay-title="Wi-Fi Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "wifi"; }
+    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "slices"; }
+    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "sandy"; }
+    Mod+Shift+A hotkey-overlay-title="Audio Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "sound"; }
+    Mod+Shift+D hotkey-overlay-title="Display Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "display"; }

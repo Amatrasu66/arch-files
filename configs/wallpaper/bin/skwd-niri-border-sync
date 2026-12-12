@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Sync Niri focus-ring active-color from SKWD-Wall's colors.json."""
+
+import json
+import os
+import re
+import subprocess
+import time
+from datetime import datetime
+from pathlib import Path
+
+COLORS_JSON = Path.home() / ".cache/skwd-wall-v2/colors.json"
+NIRI_CONFIG = Path.home() / ".config/niri/config.kdl"
+LOG_FILE = Path.home() / "Documents/skwd-wall-audit/follow-up/logs/border-sync.log"
+FALLBACK_HEX = "#89b4fa"
+ALPHA = "aa"
+
+
+def log(msg: str) -> None:
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now().isoformat(timespec="seconds")
+        with LOG_FILE.open("a") as f:
+            f.write(f"[{ts}] {msg}\n")
+    except OSError:
+        pass
+
+
+def read_accent_hex() -> str:
+    try:
+        data = json.loads(COLORS_JSON.read_text())
+        primary = data.get("primary", "").strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", primary):
+            return primary.lower()
+    except Exception as exc:
+        log(f"fallback used ({exc})")
+    return FALLBACK_HEX
+
+
+def update_niri_focus_ring(target_color: str) -> bool:
+    text = NIRI_CONFIG.read_text()
+    # Match only active-color inside the focus-ring { ... } block
+    pattern = re.compile(
+        r'(focus-ring\s*\{[^}]*?active-color\s+")(#[0-9a-fA-F]{6,8})(")',
+        re.DOTALL,
+    )
+    m = pattern.search(text)
+    if not m:
+        log("ERROR: focus-ring active-color not found in config.kdl")
+        return False
+
+    current_color = m.group(2).lower()
+    if current_color == target_color:
+        return False  # Already up to date; no disk write or reload needed
+
+    updated = text[: m.start(2)] + target_color + text[m.end(2) :]
+    tmp_path = NIRI_CONFIG.with_suffix(".kdl.tmp")
+    tmp_path.write_text(updated)
+
+    res = subprocess.run(
+        ["niri", "validate", "-c", str(tmp_path)],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        tmp_path.unlink(missing_ok=True)
+        log(f"ERROR: niri validate failed: {res.stderr.strip()}")
+        return False
+
+    os.replace(tmp_path, NIRI_CONFIG)
+    return True
+
+
+def main() -> None:
+    t0 = time.monotonic()
+    hex_color = read_accent_hex()
+    target_color = f"{hex_color}{ALPHA}"
+    changed = update_niri_focus_ring(target_color)
+    elapsed_ms = (time.monotonic() - t0) * 1000.0
+    if changed:
+        log(f"updated focus-ring active-color -> {target_color} in {elapsed_ms:.1f} ms")
+    else:
+        log(f"unchanged focus-ring active-color ({target_color}) checked in {elapsed_ms:.1f} ms")
+
+
+if __name__ == "__main__":
+    main()

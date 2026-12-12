@@ -231,16 +231,15 @@ ShellRoot {
 
             function thumbPath(wp) {
                 if (!wp || !wp.name) return "";
-                const dot = wp.name.lastIndexOf(".");
-                const stem = dot > 0 ? wp.name.substring(0, dot) : wp.name;
-                return "file:///home/amatrasu/.cache/skwd-wall-v2/radial-thumbs/" + stem + ".jpg";
+                const cache = Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache");
+                return "file://" + cache + "/skwd-wall-v2/radial-thumbs/" + wp.name + ".jpg";
             }
 
             // Backdrop dim
             Rectangle {
                 anchors.fill: parent
                 color: "#0a0c12"
-                opacity: 0.42 * root.backdropOpacity
+                opacity: 0.25 * root.backdropOpacity
             }
 
             // Initial horizontal center line that shoots out on open / collapses on dismiss
@@ -348,7 +347,7 @@ ShellRoot {
                                     Rectangle {
                                         anchors.fill: parent
                                         color: "#0a0c12"
-                                        opacity: wedgeSlot.isCenter ? 0.0 : Math.min(0.45, 0.12 + Math.abs(wedgeSlot.rel) * 0.06)
+                                        opacity: wedgeSlot.isCenter ? 0.0 : Math.min(0.18, 0.04 + Math.abs(wedgeSlot.rel) * 0.025)
                                     }
                                 }
                             }
@@ -359,8 +358,8 @@ ShellRoot {
                             x: keyScope.hubX
                             y: keyScope.hubY - height * 0.5
                             width: keyScope.maxR
-                            height: wedgeSlot.isCenter ? 2.2 : 1.0
-                            color: wedgeSlot.isCenter ? "#ebffffff" : "#47ffffff"
+                            height: wedgeSlot.isCenter ? 1.6 : 1.2
+                            color: "#e6ffffff"
                             antialiasing: true
                             transform: Rotation {
                                 origin.x: 0
@@ -372,8 +371,8 @@ ShellRoot {
                             x: keyScope.hubX
                             y: keyScope.hubY - height * 0.5
                             width: keyScope.maxR
-                            height: wedgeSlot.isCenter ? 2.2 : 1.0
-                            color: wedgeSlot.isCenter ? "#ebffffff" : "#47ffffff"
+                            height: wedgeSlot.isCenter ? 1.6 : 1.2
+                            color: "#e6ffffff"
                             antialiasing: true
                             transform: Rotation {
                                 origin.x: 0
@@ -385,86 +384,38 @@ ShellRoot {
                 }
             }
 
-            // Right-edge hub badge
+            // Right-edge hub badge: small dark disc, thin white ring, bold index over "ALL / total"
             Rectangle {
-                x: keyScope.hubX - 42
-                y: keyScope.hubY - 42
-                width: 84
-                height: 84
-                radius: 42
-                color: "#eb0e1016"
-                border.color: root.accentColor
-                border.width: 1.8
+                x: keyScope.hubX - 26
+                y: keyScope.hubY - 26
+                width: 52
+                height: 52
+                radius: 26
+                color: "#f20b0d12"
+                border.color: "#e6ffffff"
+                border.width: 1.2
+                antialiasing: true
                 z: 200
 
                 Column {
                     anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: -8
-                    spacing: 1
+                    anchors.horizontalCenterOffset: -6
+                    spacing: 0
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: String(root.currentIndex + 1).padStart(2, "0")
                         color: "#ffffff"
-                        font.pixelSize: 20
+                        font.pixelSize: 15
                         font.bold: true
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "ALL"
-                        color: "#a6ffffff"
-                        font.pixelSize: 8
+                        text: "ALL / " + root.wallpapers.length
+                        color: "#b3ffffff"
+                        font.pixelSize: 6
                         font.bold: true
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "/ " + root.wallpapers.length
-                        color: "#a6ffffff"
-                        font.pixelSize: 8
-                        font.bold: true
-                    }
-                }
-            }
-
-            // Subtle bottom-left metadata pill (name + resolution)
-            Rectangle {
-                visible: root.wallpapers.length > 0 && root.wallpapers[root.currentIndex] !== undefined
-                opacity: root.openProgress * (1.0 - root.selectExpand)
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                anchors.leftMargin: 24
-                anchors.bottomMargin: 20
-                height: 30
-                width: metaRow.implicitWidth + 24
-                radius: 15
-                color: "#cc0e1016"
-                border.color: root.accentColor
-                border.width: 1
-                z: 200
-
-                Row {
-                    id: metaRow
-                    anchors.centerIn: parent
-                    spacing: 8
-
-                    Text {
-                        text: {
-                            const wp = root.wallpapers[root.currentIndex];
-                            if (!wp || !wp.name) return "";
-                            const dot = wp.name.lastIndexOf(".");
-                            return dot > 0 ? wp.name.substring(0, dot) : wp.name;
-                        }
-                        color: "#ffffff"
-                        font.pixelSize: 12
-                        font.bold: true
-                    }
-                    Text {
-                        text: {
-                            const wp = root.wallpapers[root.currentIndex];
-                            return (wp && wp.width && wp.height) ? (wp.width + "×" + wp.height) : "";
-                        }
-                        color: "#a6ffffff"
-                        font.pixelSize: 11
+                        font.letterSpacing: 0.4
                     }
                 }
             }

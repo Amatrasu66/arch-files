@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+import glob
+import json
+import math
+import os
+import sys
+from collections import deque
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+
+PREPARED_DIR = os.path.expanduser("~/.cache/skwd-wall-v2/drawing-v1/prepared")
+OUT_BASE = os.path.expanduser("~/.cache/skwd-wall-v2/studio-vector")
+TARGET_W, TARGET_H = 1280, 720
+
+
+def load_prepared_map():
+    mapping = {}
+    for mf in glob.glob(os.path.join(PREPARED_DIR, "*", "manifest.json")):
+        try:
+            with open(mf, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            src = data.get("source", {}).get("path")
+            if src:
+                mapping[src] = (os.path.dirname(mf), data)
+        except Exception:
+            pass
+    return mapping
+
+
+def largest_component_mask(bin_grid, w, h):
+    visited = bytearray(w * h)
+    best_comp = []
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            idx = row + x
+            if bin_grid[idx] and not visited[idx]:
+                comp = []
+                q = deque([(x, y)])
+                visited[idx] = 1
+                while q:
+                    cx, cy = q.popleft()
+                    comp.append((cx, cy))
+                    for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                        if 0 <= nx < w and 0 <= ny < h:
+                            nidx = ny * w + nx
+                            if bin_grid[nidx] and not visited[nidx]:
+                                visited[nidx] = 1
+                                q.append((nx, ny))
+                if len(comp) > len(best_comp):
+                    best_comp = comp
+    out = bytearray(w * h)
+    for x, y in best_comp:
+        out[y * w + x] = 1
+    return out, best_comp
+
+
+def moore_boundary(grid, w, h):
+    # Find top-most, left-most foreground pixel
+    start = None
+    for y in range(h):
+        for x in range(w):
+            if grid[y * w + x]:
+                start = (x, y)
+                break
+        if start:
+            break
+    if not start:
+        return []
+
+    # 8-neighbors clockwise starting from West
+    dirs = [(-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1)]
+    boundary = [start]
+    cur = start
+    backtrack_dir = 0  # came from West
+    limit = w * h * 2
+    steps = 0
+    while steps < limit:
+        steps += 1
+        found = False
+        for i in range(8):
+            d = (backtrack_dir + i) % 8
+            nx, ny = cur[0] + dirs[d][0], cur[1] + dirs[d][1]
+            if 0 <= nx < w and 0 <= ny < h and grid[ny * w + nx]:
+                nxt = (nx, ny)
+                # Next backtrack starts from the previous empty neighbor before d
+                backtrack_dir = (d + 5) % 8
+                if nxt == start and len(boundary) > 4:
+                    return boundary
+                boundary.append(nxt)
+                cur = nxt
+                found = True
+                break
+        if not found:
+            break
+    return boundary
+
+
+def rdp(points, eps):
+    if len(points) < 3:
+        return points
+    x1, y1 = points[0]
+    x2, y2 = points[-1]
+    dx, dy = x2 - x1, y2 - y1
+    denom = math.hypot(dx, dy)
+    max_d = -1.0
+    idx = 0
+    for i in range(1, len(points) - 1):
+        px, py = points[i]
+        if denom == 0:
+            d = math.hypot(px - x1, py - y1)
+        else:
+            d = abs(dy * px - dx * py + x2 * y1 - y2 * x1) / denom
+        if d > max_d:
+            max_d = d
+            idx = i
+    if max_d > eps:
+        left = rdp(points[: idx + 1], eps)
+        right = rdp(points[idx:], eps)
+        return left[:-1] + right
+    return [points[0], points[-1]]
+
+
+def build_studio_assets(wall_path, prepared_map):
+    if not os.path.exists(wall_path):
+        return None
+    stem = os.path.splitext(os.path.basename(wall_path))[0]
+    out_dir = os.path.join(OUT_BASE, stem)
+    os.makedirs(out_dir, exist_ok=True)
+    meta_path = os.path.join(out_dir, "meta.json")
+    coral_path = os.path.join(out_dir, "coral.png")
+    subj_path = os.path.join(out_dir, "subject.png")
+
+    src_mtime = os.path.getmtime(wall_path)
+    if (
+        os.path.exists(meta_path)
+        and os.path.exists(coral_path)
+        and os.path.exists(subj_path)
+        and os.path.getmtime(meta_path) >= src_mtime
+    ):
+        return out_dir
+
+    src_im = Image.open(wall_path).convert("RGB")
+    orig_w, orig_h = src_im.size
+    fitted = ImageOps.fit(src_im, (TARGET_W, TARGET_H), method=Image.Resampling.LANCZOS)
+
+    prep = prepared_map.get(wall_path)
+    focus = [0.5, 0.45]
+    has_subject = False
+    mask_l = None
+
+    if prep:
+        pdir, manifest = prep
+        if isinstance(manifest.get("focus"), list) and len(manifest["focus"]) == 2:
+            focus = manifest["focus"]
+        dp = os.path.join(pdir, "drawing.png")
+        if os.path.exists(dp):
+            d_im = Image.open(dp).convert("RGB")
+            d_fit = ImageOps.fit(d_im, (240, 135), method=Image.Resampling.BILINEAR)
+            px = list(d_fit.get_flattened_data())
+            bin_grid = bytearray(1 if (g > 110 and g - b > 35) else 0 for (r, g, b) in px)
+            comp_grid, comp_pts = largest_component_mask(bin_grid, 240, 135)
+            fg_ratio = len(comp_pts) / float(240 * 135)
+            if fg_ratio >= 0.028:
+                has_subject = True
+                # Build crisp smoothed mask from full-res drawing.png
+                d_full = ImageOps.fit(d_im, (TARGET_W, TARGET_H), method=Image.Resampling.BILINEAR)
+                r_ch, g_ch, b_ch = d_full.split()
+                diff = ImageChops.subtract(g_ch, b_ch)
+                raw_mask = diff.point(lambda v: 255 if v > 35 else 0)
+                # Keep only largest component region via upscaled comp_grid mask
+                comp_img = Image.new("L", (240, 135), 0)
+                comp_img.putdata([255 if v else 0 for v in comp_grid])
+                comp_img = comp_img.filter(ImageFilter.MaxFilter(5)).resize((TARGET_W, TARGET_H), Image.Resampling.BILINEAR)
+                mask_l = ImageChops.darker(raw_mask, comp_img)
+                mask_l = mask_l.filter(ImageFilter.GaussianBlur(1.4)).point(lambda v: 255 if v >= 110 else 0)
+                mask_l = mask_l.filter(ImageFilter.GaussianBlur(0.8))
+
+                bpts = moore_boundary(comp_grid, 240, 135)
+                if len(bpts) >= 6:
+                    norm_pts = [(x / 240.0, y / 135.0) for (x, y) in bpts]
+                    simp = rdp(norm_pts, 0.0045)
+                    if len(simp) > 90:
+                        simp = rdp(norm_pts, 0.008)
+                    xs = [p[0] for p in comp_pts]
+                    ys = [p[1] for p in comp_pts]
+                    bx0, by0 = min(xs) / 240.0, min(ys) / 135.0
+                    bx1, by1 = (max(xs) + 1) / 240.0, (max(ys) + 1) / 135.0
+                else:
+                    has_subject = False
+
+    if not has_subject:
+        # Fallback: focal Figma cutout polygon around focus point
+        fx = max(0.25, min(0.75, float(focus[0])))
+        fy = max(0.25, min(0.75, float(focus[1])))
+        bw, bh = 0.44, 0.56
+        bx0 = max(0.08, fx - bw * 0.5)
+        by0 = max(0.10, fy - bh * 0.5)
+        bx1 = min(0.92, bx0 + bw)
+        by1 = min(0.90, by0 + bh)
+        cx, cy = (bx0 + bx1) * 0.5, (by0 + by1) * 0.5
+        rx, ry = (bx1 - bx0) * 0.5, (by1 - by0) * 0.5
+        simp = []
+        n_pts = 24
+        for i in range(n_pts):
+            ang = 2.0 * math.pi * i / n_pts
+            # Soft superellipse (squircle)
+            ca, sa = math.cos(ang), math.sin(ang)
+            sx = math.copysign(abs(ca) ** 0.55, ca)
+            sy = math.copysign(abs(sa) ** 0.55, sa)
+            simp.append((cx + sx * rx, cy + sy * ry))
+        mask_l = Image.new("L", (TARGET_W, TARGET_H), 0)
+        draw = ImageDraw.Draw(mask_l)
+        draw.polygon([(p[0] * TARGET_W, p[1] * TARGET_H) for p in simp], fill=255)
+        mask_l = mask_l.filter(ImageFilter.GaussianBlur(0.8))
+
+    # Build coral cutout RGBA and subject RGBA
+    coral_im = Image.new("RGBA", (TARGET_W, TARGET_H), (209, 75, 51, 0))
+    coral_fill = Image.new("RGBA", (TARGET_W, TARGET_H), (209, 75, 51, 255))
+    coral_im = Image.composite(coral_fill, coral_im, mask_l)
+    coral_im.save(coral_path, "PNG", optimize=False)
+
+    subj_im = fitted.convert("RGBA")
+    subj_im.putalpha(mask_l)
+    subj_im.save(subj_path, "PNG", optimize=False)
+
+    tag = "4K" if orig_w >= 3200 else ("2K" if orig_w >= 2500 else "HD")
+    label = f"{stem.replace('-', ' ').upper()} [{tag}]  {orig_w} × {orig_h}"
+    meta = {
+        "label": label,
+        "has_subject": has_subject,
+        "bbox": [round(bx0, 4), round(by0, 4), round(bx1 - bx0, 4), round(by1 - by0, 4)],
+        "contour": [[round(p[0], 4), round(p[1], 4)] for p in simp],
+        "coral": coral_path,
+        "subject": subj_path,
+    }
+    tmp = meta_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(meta, f)
+    os.replace(tmp, meta_path)
+    return out_dir
+
+
+def main():
+    prep_map = load_prepared_map()
+    if len(sys.argv) > 1 and sys.argv[1] == "--all":
+        wdir = os.path.expanduser("~/Pictures/Wallpapers")
+        count = 0
+        for p in sorted(glob.glob(os.path.join(wdir, "*"))):
+            if os.path.splitext(p)[1].lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                build_studio_assets(p, prep_map)
+                count += 1
+        print(f"Prepared {count} studio-vector assets.")
+    elif len(sys.argv) > 1:
+        out = build_studio_assets(sys.argv[1], prep_map)
+        print(out or "")
+
+
+if __name__ == "__main__":
+    main()

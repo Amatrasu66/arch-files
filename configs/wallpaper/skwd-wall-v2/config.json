@@ -7,7 +7,7 @@
       "cornersSame": true,
       "displayMode": "slices",
       "expandedWidth": 600.0,
-      "lastAppliedKey": "static:laundry.jpg",
+      "lastAppliedKey": "static:windows-xp.jpg",
       "loopAround": true,
       "roundCorners": true,
       "savedLayouts": [
@@ -52,7 +52,8 @@
     "ink": "plain",
     "onBattery": true,
     "pack": "/home/amatrasu/.local/share/skwd-wall-v2/models/drawing/pack.json",
-    "paperColor": "f1eee5"
+    "paperColor": "f1eee5",
+    "inkColor": "#2f5fd0"
   },
   "filterBar": {
     "show": {
@@ -303,16 +304,14 @@
     "style": "vibrant"
   },
   "transition": {
-    "durationMs": 1400,
-    "enabled": true,
-    "family": "break",
+    "durationMs": 1200,
+    "enabled": false,
+    "family": "fade",
     "fps": 45,
     "presetTiming": true,
     "preview": true,
     "previewFps": 45,
-    "sandQuality": "full",
-    "sandSharp": true,
-    "shader": "ink-splash"
+    "shader": "crossfade"
   },
   "videoPreview": {},
   "wallpaperMute": true

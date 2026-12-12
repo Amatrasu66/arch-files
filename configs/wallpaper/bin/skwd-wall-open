@@ -35,8 +35,8 @@ for src in glob.glob(os.path.join(src_dir, "*")):
     ext = os.path.splitext(src)[1].lower()
     if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
         continue
-    stem = os.path.splitext(os.path.basename(src))[0]
-    dst = os.path.join(dst_dir, stem + ".jpg")
+    # Full filename + .jpg so "a.png" and "a.jpg" don't collide.
+    dst = os.path.join(dst_dir, os.path.basename(src) + ".jpg")
     if not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst):
         subprocess.run([
             "ffmpeg", "-y", "-v", "error", "-i", src,
@@ -63,8 +63,13 @@ PICKER_CFG_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/skwd-wall-v2/picker-cfg"
 if [[ -f "$CONFIG_FILE" ]]; then
   mkdir -p "$PICKER_CFG_DIR"
   python3 - "$CONFIG_FILE" "$MODE" "$PICKER_CFG_DIR/config.json" <<'PY'
-import json, os, subprocess, sys
+import fcntl, json, os, subprocess, sys
 path, mode, picker_path = sys.argv[1], sys.argv[2], sys.argv[3]
+# Same lock as skwd-transition-rotate, so the two never interleave config writes.
+lock_path = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
+os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+lock_fd = open(lock_path, "w")
+fcntl.flock(lock_fd, fcntl.LOCK_EX)
 with open(path, "r", encoding="utf-8") as f:
     raw = f.read().lstrip()
 cfg, _ = json.JSONDecoder().raw_decode(raw)

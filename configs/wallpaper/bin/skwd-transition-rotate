@@ -2,18 +2,28 @@
 import fcntl
 import json
 import os
+import subprocess
+import sys
+import time
 
 CONFIG_PATH = os.path.expanduser("~/.config/skwd-wall-v2/config.json")
 LAST_WALL_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/last-wallpaper.json")
 LAST_SEEN_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-last-wall")
 STATE_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-transition-idx")
 LOCK_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
+NEXT_SV_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/next-is-studio-vector")
+SV_CACHE_DIR = os.path.expanduser("~/.cache/skwd-wall-v2/studio-vector")
+SV_QML_DIR = os.path.expanduser("~/.config/skwd-wall-v2/studio-vector")
+SV_PREP_BIN = os.path.expanduser("~/.local/bin/skwd-studio-vector-prep")
 
 CURATED = [
+    # crossfade -> sketch -> blue sketch -> studio vector. Sand is no longer used.
+    {"mode": "shader", "family": "fade", "shader": "crossfade", "durationMs": 1200},
     {"mode": "drawing", "ink": "plain"},
-    {"mode": "shader", "family": "break", "shader": "ink-splash", "durationMs": 1400},
-    {"mode": "shader", "family": "sand", "shader": "sand-bloom", "durationMs": 1500},
+    {"mode": "drawing", "ink": "plain", "inkColor": "#2f5fd0"},
+    {"mode": "studio-vector"},
 ]
+
 
 def current_wallpaper_key():
     if not os.path.exists(LAST_WALL_PATH):
@@ -24,6 +34,104 @@ def current_wallpaper_key():
     except Exception:
         return ""
 
+
+def extract_path(raw_json):
+    try:
+        return json.loads(raw_json).get("path", "")
+    except Exception:
+        return ""
+
+
+def write_active(data):
+    os.makedirs(SV_CACHE_DIR, exist_ok=True)
+    active_path = os.path.join(SV_CACHE_DIR, "active.json")
+    tmp = active_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, active_path)
+
+
+def overlay_pids():
+    r = subprocess.run(["pgrep", "-f", f"^qs -p {SV_QML_DIR}"], capture_output=True, text=True)
+    return [int(p) for p in r.stdout.split() if p.isdigit()]
+
+
+def spawn_overlay():
+    subprocess.run(["pkill", "-f", f"^qs -p {SV_QML_DIR}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(
+        ["qs", "-p", SV_QML_DIR],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def ipc(fn):
+    """Call studiovector.<fn> on the running hold overlay. True on success."""
+    for pid in overlay_pids():
+        r = subprocess.run(
+            ["qs", "ipc", "--pid", str(pid), "call", "studiovector", fn],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+        )
+        if r.returncode == 0:
+            return True
+    return False
+
+
+def hold_studio_vector(cur_path):
+    """Studio-vector is staged for the NEXT apply. Put the overlay up now,
+    showing the current wallpaper, so the daemon's hard cut to the next
+    wallpaper happens underneath it and is never seen."""
+    if not cur_path or not os.path.exists(cur_path):
+        return
+    write_active({"mode": "hold", "holdPath": cur_path})
+    spawn_overlay()
+
+
+def launch_studio_vector(old_path, new_path):
+    if not new_path or not os.path.exists(new_path):
+        ipc("abort")
+        return
+    if not old_path or not os.path.exists(old_path):
+        old_path = new_path
+    stem = os.path.splitext(os.path.basename(new_path))[0]
+    meta_path = os.path.join(SV_CACHE_DIR, stem, "meta.json")
+    if not os.path.exists(meta_path) and os.path.exists(SV_PREP_BIN):
+        subprocess.run([SV_PREP_BIN, new_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not os.path.exists(meta_path):
+        # No vector assets: let the held overlay fade to the new wallpaper.
+        write_active({"mode": "play", "oldPath": old_path, "newPath": new_path, "metaPath": ""})
+        if not ipc("abort"):
+            subprocess.run(["pkill", "-f", f"^qs -p {SV_QML_DIR}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    write_active({"mode": "play", "oldPath": old_path, "newPath": new_path, "metaPath": meta_path})
+    if not ipc("play"):
+        # No hold overlay (e.g. first run after login): start one directly.
+        spawn_overlay()
+
+
+def played_duration_s(cfg):
+    """How long the transition that is playing right now takes."""
+    if cfg.get("drawing", {}).get("enabled"):
+        ms = cfg["drawing"].get("durationMs", 1800)
+    elif cfg.get("transition", {}).get("enabled"):
+        ms = cfg["transition"].get("durationMs", 1200)
+    else:
+        ms = 0
+    try:
+        ms = float(ms)
+    except (TypeError, ValueError):
+        ms = 1200
+    return min(2.5, (max(ms, 1200) + 300) / 1000.0)
+
+
+def load_config():
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        raw = f.read().lstrip()
+    cfg, _ = json.JSONDecoder().raw_decode(raw)
+    return cfg
+
+
 def main():
     os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
     with open(LOCK_PATH, "w", encoding="utf-8") as lockf:
@@ -32,15 +140,31 @@ def main():
         cur_wall = current_wallpaper_key()
         if not cur_wall:
             return
+
+        if "--hold" in sys.argv[1:]:
+            if os.path.exists(NEXT_SV_PATH) and not overlay_pids():
+                hold_studio_vector(extract_path(cur_wall))
+            return
+
+        prev_wall = ""
         if os.path.exists(LAST_SEEN_PATH):
             try:
                 with open(LAST_SEEN_PATH, "r", encoding="utf-8") as f:
-                    if f.read().strip() == cur_wall:
+                    prev_wall = f.read().strip()
+                    if prev_wall == cur_wall:
                         return
             except Exception:
                 pass
         with open(LAST_SEEN_PATH, "w", encoding="utf-8") as f:
             f.write(cur_wall)
+
+        # If the transition that just fired was scheduled as studio-vector, play it now!
+        if os.path.exists(NEXT_SV_PATH):
+            try:
+                os.remove(NEXT_SV_PATH)
+            except OSError:
+                pass
+            launch_studio_vector(extract_path(prev_wall), extract_path(cur_wall))
 
         idx = 0
         if os.path.exists(STATE_PATH):
@@ -58,19 +182,20 @@ def main():
         if not os.path.exists(CONFIG_PATH):
             return
 
-        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-            raw = f.read().lstrip()
-        cfg, _ = json.JSONDecoder().raw_decode(raw)
+        # Wait for the transition that is playing to finish before writing
+        # config.json: the daemon reloads on config change, and doing that
+        # mid-transition was the stutter/glitch seen when switching.
+        time.sleep(played_duration_s(load_config()))
+        cfg = load_config()
 
         cfg.setdefault("drawing", {})
         cfg.setdefault("transition", {})
         ws = cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})
         ws["startPosition"] = "applied"
 
+        lw_path = extract_path(cur_wall)
         try:
-            lw = json.loads(cur_wall)
-            lw_path = lw.get("path", "")
-            lw_type = lw.get("type", "static")
+            lw_type = json.loads(cur_wall).get("type", "static")
             if lw_path:
                 ws["lastAppliedKey"] = f"{lw_type}:{os.path.basename(lw_path)}"
         except Exception:
@@ -79,6 +204,16 @@ def main():
         if choice["mode"] == "drawing":
             cfg["drawing"]["enabled"] = True
             cfg["drawing"]["ink"] = choice["ink"]
+            if "inkColor" in choice:
+                cfg["drawing"]["inkColor"] = choice["inkColor"]
+            else:
+                cfg["drawing"].pop("inkColor", None)
+            cfg["transition"]["enabled"] = True
+        elif choice["mode"] == "studio-vector":
+            cfg["drawing"]["enabled"] = False
+            cfg["transition"]["enabled"] = False
+            with open(NEXT_SV_PATH, "w", encoding="utf-8") as f:
+                f.write("1")
         else:
             cfg["drawing"]["enabled"] = False
             cfg["transition"]["enabled"] = True
@@ -86,12 +221,18 @@ def main():
             cfg["transition"]["shader"] = choice["shader"]
             cfg["transition"]["durationMs"] = choice["durationMs"]
             cfg["transition"]["presetTiming"] = True
+            cfg["transition"].pop("sandQuality", None)
+            cfg["transition"].pop("sandSharp", None)
 
         tmp_path = CONFIG_PATH + ".tmp"
         with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
             f.write("\n")
         os.replace(tmp_path, CONFIG_PATH)
+
+        if choice["mode"] == "studio-vector":
+            hold_studio_vector(lw_path)
+
 
 if __name__ == "__main__":
     main()
