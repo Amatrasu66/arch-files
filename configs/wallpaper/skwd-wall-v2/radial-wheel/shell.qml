@@ -23,6 +23,28 @@ ShellRoot {
     property bool isApplying: false
     property bool applyDone: false
     property bool closeAnimDone: false
+    property real othersFade: 1.0        // 1 -> 0 non-selected slices / dividers on apply
+    property bool revealStarted: false
+    property bool revealDone: false
+    property bool reducedMotion: false
+    property int physW: 1920             // output pixel size, so the cover image matches the daemon
+    property int physH: 1080
+
+    function phase(name) { console.log("radial-phase", name, Date.now()); }
+
+    Process {
+        id: cfgProc
+        command: ["cat", Quickshell.env("HOME") + "/.config/skwd-wall-v2/config.json"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const c = JSON.parse(this.text);
+                    root.reducedMotion = !!(c && c.motion && c.motion.reduced);
+                } catch (e) {}
+            }
+        }
+    }
 
     Process {
         id: colorProc
@@ -38,16 +60,31 @@ ShellRoot {
         }
     }
 
-    SmoothedAnimation {
-        id: indexSpring
-    }
+    // Unbounded logical target; animIndex follows it. currentIndex = targetIndex mod N.
+    property int targetIndex: 0
+    property bool snapIndex: true          // true => animIndex jumps without animation
+    property real selectProgress: 0.0      // 0 -> 1 select/apply reveal
 
     Behavior on animIndex {
+        enabled: !root.snapIndex
         SmoothedAnimation {
             velocity: 11.0
             duration: 300
             reversingMode: SmoothedAnimation.Immediate
         }
+    }
+
+    function wrapIndex(i) {
+        const n = wallpapers.length;
+        return n > 0 ? ((i % n) + n) % n : 0;
+    }
+
+    function jumpTo(idx) {
+        snapIndex = true;
+        targetIndex = idx;
+        currentIndex = wrapIndex(idx);
+        animIndex = idx;
+        snapIndex = false;
     }
 
     Process {
@@ -60,6 +97,7 @@ ShellRoot {
                     const data = JSON.parse(this.text);
                     if (data && Array.isArray(data.wallpapers)) {
                         root.wallpapers = data.wallpapers.filter(w => w.type === "static" && w.path);
+                        root.jumpTo(0);
                         currentProc.running = true;
                     }
                 } catch (e) {
@@ -79,27 +117,63 @@ ShellRoot {
                     const data = JSON.parse(this.text);
                     let curPath = "";
                     if (data && Array.isArray(data.outputs) && data.outputs.length > 0) {
-                        curPath = data.outputs[0].current || data.outputs[0].path || "";
+                        const o = data.outputs[0];
+                        curPath = o.current || o.path || "";
+                        if (o.width > 0 && o.height > 0) { root.physW = o.width; root.physH = o.height; }
                     }
                     if (curPath && root.wallpapers.length > 0) {
                         const idx = root.wallpapers.findIndex(w => w.path === curPath);
-                        if (idx >= 0) {
-                            root.currentIndex = idx;
-                            root.animIndex = idx;
-                        }
+                        if (idx >= 0) root.jumpTo(idx);
                     }
                 } catch (e) {}
             }
         }
     }
 
+    // skwd-radial-apply prints "APPLIED <ms> <how>" once the daemon shows the new
+    // wallpaper (or "TIMEOUT <ms>"); only then is the cover faded away.
     Process {
         id: applyProc
         running: false
-        onExited: {
-            root.applyDone = true;
-            if (root.closeAnimDone) Qt.quit();
+        stdout: SplitParser {
+            onRead: data => {
+                root.phase("apply-says " + data.trim());
+                if (data.startsWith("APPLIED") || data.startsWith("TIMEOUT")) root.startReveal();
+            }
         }
+        onExited: (code, status) => {
+            root.phase("apply-exit " + code);
+            root.applyDone = true;
+            root.startReveal();
+            if (root.revealDone) Qt.quit();
+        }
+    }
+
+    // Last resort if the apply script never answers.
+    Timer {
+        id: revealSafety
+        interval: 6500
+        onTriggered: { root.phase("safety-timeout"); root.startReveal(); }
+    }
+
+    function startApplyProc() {
+        phase("apply-start");
+        applyProc.running = true;
+        revealSafety.start();
+    }
+
+    function startReveal() {
+        if (revealStarted || !closeAnimDone) return;
+        revealStarted = true;
+        revealSafety.stop();
+        phase("reveal-start");
+        if (reducedMotion) revealAnimReduced.start(); else revealAnim.start();
+    }
+
+    function finishReveal() {
+        revealDone = true;
+        phase("reveal-done");
+        if (applyDone || !applyProc.running) Qt.quit();
     }
 
     // Opening animation: backdrop + hub slide + center line shoot, then fan unfold
@@ -130,20 +204,49 @@ ShellRoot {
         onFinished: Qt.quit()
     }
 
-    // Select-and-apply close animation: fan sweeps clockwise up toward top-right and shrinks away
+    // Select-and-apply, phase 1 (cover): the selected slice's mask opens to a full
+    // half-plane while the hub slides past the right edge, so the screen-aligned image
+    // inside it ends up covering the whole output. Others fade out faster.
     ParallelAnimation {
         id: selectCloseAnim
-        NumberAnimation { target: root; property: "selectSweep"; from: 0.0; to: 1.0; duration: 600; easing.type: Easing.InOutCubic }
-        NumberAnimation { target: root; property: "hubOpacity"; from: 1.0; to: 0.0; duration: 220; easing.type: Easing.OutQuad }
-        NumberAnimation { target: root; property: "backdropOpacity"; to: 0.0; duration: 420; easing.type: Easing.InQuad }
-        SequentialAnimation {
-            PauseAnimation { duration: 260 }
-            NumberAnimation { target: root; property: "overlayFade"; from: 1.0; to: 0.0; duration: 340; easing.type: Easing.InQuad }
+        NumberAnimation {
+            target: root; property: "selectProgress"; from: 0.0; to: 1.0; duration: 560
+            easing.type: Easing.BezierSpline; easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1]
+        }
+        NumberAnimation {
+            target: root; property: "othersFade"; to: 0.0; duration: 340
+            easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+        }
+        NumberAnimation {
+            target: root; property: "hubOpacity"; to: 0.0; duration: 340
+            easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+        }
+        NumberAnimation {
+            target: root; property: "backdropOpacity"; to: 0.0; duration: 340
+            easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
         }
         onFinished: {
             root.closeAnimDone = true;
-            if (root.applyDone || !applyProc.running) Qt.quit();
+            root.phase("cover-complete");
+            root.startApplyProc();
         }
+    }
+
+    // Phase 3 (reveal): the cover is pixel-identical to what the daemon now shows,
+    // so fading it out reveals the real wallpaper with no visible change.
+    NumberAnimation {
+        id: revealAnim
+        target: root; property: "overlayFade"; to: 0.0; duration: 260
+        easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+        onFinished: root.finishReveal()
+    }
+
+    // Reduced motion: no geometry; the fan stays put and dissolves once applied.
+    NumberAnimation {
+        id: revealAnimReduced
+        target: root; property: "overlayFade"; to: 0.0; duration: 150
+        easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1]
+        onFinished: root.finishReveal()
     }
 
     IpcHandler {
@@ -155,8 +258,10 @@ ShellRoot {
 
     function step(delta) {
         if (wallpapers.length === 0 || isClosing || isApplying) return;
-        currentIndex = (currentIndex + delta + wallpapers.length) % wallpapers.length;
-        animIndex += delta;
+        // Integer target, never derived from the in-flight animated value (fixes drift).
+        targetIndex += delta;
+        currentIndex = wrapIndex(targetIndex);
+        animIndex = targetIndex;
     }
 
     function dismiss() {
@@ -172,18 +277,30 @@ ShellRoot {
             dismiss();
             return;
         }
-        const item = wallpapers[currentIndex];
+        const idx = wrapIndex(targetIndex);
+        const item = wallpapers[idx];
         if (!item || !item.path) {
             dismiss();
             return;
         }
+        // Snap the fan to the exact slice being applied.
+        jumpTo(targetIndex);
         isApplying = true;
         applyDone = false;
         closeAnimDone = false;
         openAnim.stop();
+        revealStarted = false;
+        revealDone = false;
+        openProgress = 1.0; hubSlide = 1.0; lineProgress = 1.0;
+        console.log("radial: applying", idx, item.path);
         applyProc.command = ["skwd-radial-apply", item.path];
-        applyProc.running = true;
-        selectCloseAnim.start();
+        phase("select" + (reducedMotion ? " reduced" : ""));
+        if (reducedMotion) {
+            closeAnimDone = true;
+            startApplyProc();
+        } else {
+            selectCloseAnim.start();
+        }
     }
 
     PanelWindow {
@@ -199,6 +316,7 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         color: "transparent"
+        visible: !root.revealDone
 
         FocusScope {
             id: keyScope
@@ -222,18 +340,22 @@ ShellRoot {
                 }
             }
 
-            readonly property real hubX: (width - 40) + (1.0 - root.hubSlide) * 140
+            readonly property real orbR: 75
+            // During select the apex travels to just past the right edge, so a 180 deg
+            // wedge (the half-plane left of the apex) covers the full output.
+            readonly property real hubX: (width - 96) + (1.0 - root.hubSlide) * 240 + root.selectProgress * 136
             readonly property real hubY: height / 2
             readonly property real maxR: Math.hypot(width, height) + 200
-            readonly property real sweepRotDeg: root.selectSweep * 105.0
-            readonly property real shrinkFactor: Math.max(0.0, 1.0 - root.selectSweep * 0.92)
-            readonly property real centerSpanDeg: 42.0 * root.openProgress * shrinkFactor
-            readonly property real sideSpanDeg: 11.0 * root.openProgress * shrinkFactor
+            readonly property real selP: root.selectProgress
+            readonly property real centerSpanDeg: 42.0 * root.openProgress + selP * (180.0 - 42.0)
+            readonly property real sideSpanDeg: 11.0 * root.openProgress
+            readonly property real pushDeg: selP * 95.0
 
+            // Positive offset = lower on screen. During select, sides are pushed away from center.
             function angleDegForOffset(off) {
-                if (Math.abs(off) <= 0.5) return 180.0 + sweepRotDeg - off * centerSpanDeg;
+                if (Math.abs(off) <= 0.5) return 180.0 - off * centerSpanDeg;
                 const s = off > 0 ? 1 : -1;
-                return 180.0 + sweepRotDeg - s * (centerSpanDeg * 0.5 + (Math.abs(off) - 0.5) * sideSpanDeg);
+                return 180.0 - s * (centerSpanDeg * 0.5 + (Math.abs(off) - 0.5) * sideSpanDeg + pushDeg);
             }
 
             function thumbPath(wp) {
@@ -260,33 +382,37 @@ ShellRoot {
                 opacity: 1.0 - (root.openProgress / 0.08)
             }
 
-            // GPU-clipped radial wedges (17 slots: -8 .. +8)
+            // GPU-clipped radial wedges: one stable delegate per wallpaper, so image
+            // sources never get swapped while scrolling (no dark/empty slices).
             Item {
                 anchors.fill: parent
                 visible: root.wallpapers.length > 0 && root.openProgress > 0.005
 
                 Repeater {
-                    model: 17
+                    model: root.wallpapers.length
                     delegate: Item {
                         id: wedgeSlot
                         anchors.fill: parent
 
-                        readonly property int k: index - 8
-                        readonly property real baseFloor: Math.floor(root.animIndex)
-                        readonly property real frac: root.animIndex - baseFloor
-                        readonly property real rel: k - frac
+                        readonly property int total: root.wallpapers.length
+                        readonly property real rel: {
+                            let d = index - root.animIndex;
+                            return d - total * Math.round(d / total);
+                        }
+                        readonly property bool near: Math.abs(rel) < 12
+                        readonly property bool inFan: Math.abs(rel) < 8.5
                         readonly property real a0Deg: keyScope.angleDegForOffset(rel - 0.5)
                         readonly property real a1Deg: keyScope.angleDegForOffset(rel + 0.5)
                         readonly property real spanDeg: Math.max(0.0, a0Deg - a1Deg)
                         readonly property bool isCenter: Math.abs(rel) < 0.45
-                        readonly property int total: root.wallpapers.length
-                        readonly property int wpIdx: total > 0 ? (((baseFloor + k) % total + total) % total) : 0
-                        readonly property var wp: total > 0 ? root.wallpapers[wpIdx] : null
+                        readonly property bool isSelected: root.isApplying && index === root.currentIndex
+                        readonly property var wp: root.wallpapers[index]
                         readonly property string tUrl: keyScope.thumbPath(wp)
                         readonly property string fullUrl: (wp && wp.path) ? ("file://" + wp.path) : ""
 
-                        visible: spanDeg > 0.15 && total > 0
-                        z: Math.round(100 - Math.abs(rel) * 10)
+                        visible: inFan && spanDeg > 0.15 && opacity > 0.01
+                        opacity: isSelected ? 1.0 : root.othersFade
+                        z: isSelected ? 150 : Math.round(100 - Math.abs(rel) * 10)
 
                         // Half-plane 1: [a1Deg, a1Deg + 180]
                         Item {
@@ -326,15 +452,17 @@ ShellRoot {
                                         angle: -wedgeSlot.a0Deg
                                     }
 
+                                    // Translucent placeholder (never opaque black)
                                     Rectangle {
                                         anchors.fill: parent
-                                        color: "#181820"
+                                        color: "#2a2c36"
+                                        opacity: thumbImg.status === Image.Ready ? 0.0 : 0.35
                                     }
 
                                     Image {
                                         id: thumbImg
                                         anchors.fill: parent
-                                        source: wedgeSlot.tUrl
+                                        source: wedgeSlot.near ? wedgeSlot.tUrl : ""
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: true
@@ -343,14 +471,14 @@ ShellRoot {
 
                                     Image {
                                         anchors.fill: parent
-                                        source: wedgeSlot.isCenter ? wedgeSlot.fullUrl : ""
-                                        sourceSize.width: 1371
-                                        sourceSize.height: 771
+                                        source: (wedgeSlot.isCenter || wedgeSlot.isSelected) ? wedgeSlot.fullUrl : ""
+                                        sourceSize.width: root.physW
+                                        sourceSize.height: root.physH
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: true
                                         smooth: true
-                                        visible: wedgeSlot.isCenter && status === Image.Ready
+                                        visible: status === Image.Ready
                                     }
 
                                     Rectangle {
@@ -362,118 +490,171 @@ ShellRoot {
                             }
                         }
 
-                        // Crisp GPU divider lines along a0Deg and a1Deg
+                        // Divider lines along a0Deg / a1Deg, pivoting exactly on the hub
+                        // (transformOrigin Left = (0, height/2) = hub point).
                         Rectangle {
                             x: keyScope.hubX
                             y: keyScope.hubY - height * 0.5
                             width: keyScope.maxR
-                            height: wedgeSlot.isCenter ? 1.6 : 1.2
+                            height: 1.2
                             color: "#e6ffffff"
                             antialiasing: true
-                            transform: Rotation {
-                                origin.x: 0
-                                origin.y: height * 0.5
-                                angle: wedgeSlot.a0Deg
-                            }
+                            transformOrigin: Item.Left
+                            rotation: wedgeSlot.a0Deg
+                            opacity: root.othersFade
+                            visible: opacity > 0.01
                         }
                         Rectangle {
                             x: keyScope.hubX
                             y: keyScope.hubY - height * 0.5
                             width: keyScope.maxR
-                            height: wedgeSlot.isCenter ? 1.6 : 1.2
+                            height: 1.2
                             color: "#e6ffffff"
                             antialiasing: true
-                            transform: Rotation {
-                                origin.x: 0
-                                origin.y: height * 0.5
-                                angle: wedgeSlot.a1Deg
-                            }
+                            transformOrigin: Item.Left
+                            rotation: wedgeSlot.a1Deg
+                            opacity: root.othersFade
+                            visible: opacity > 0.01
                         }
                     }
                 }
             }
 
-            // Right-edge hub badge: charcoal disc, outer tick ring, accent dot, bold index over "ALL WALLPAPERS / total"
+            // Orb: dark disc, fine tick ring, per-wallpaper dot ring, left diamond marker
             Item {
                 id: hubBadge
-                x: keyScope.hubX - 58
-                y: keyScope.hubY - 58
-                width: 116
-                height: 116
+                readonly property real c: 110
+                x: keyScope.hubX - c
+                y: keyScope.hubY - c
+                width: c * 2
+                height: c * 2
                 opacity: root.hubOpacity
                 visible: opacity > 0.01
                 z: 200
 
-                // Outer tick ring
+                readonly property int total: root.wallpapers.length
+                readonly property int dotCount: Math.min(total, 120)
+                readonly property real dotSize: total <= 60 ? 3.2 : (total <= 120 ? 2.4 : 2.0)
+                readonly property real dotR: 99
+                function dotAngle(pos) { return (-90.0 + pos / Math.max(1, total) * 360.0) * Math.PI / 180.0; }
+
+                // Soft dark halo behind the disc
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 2 * (keyScope.orbR + 14)
+                    height: width
+                    radius: width / 2
+                    color: "#8c0b0c11"
+                    antialiasing: true
+                }
+
+                // Fine tick ring
                 Repeater {
-                    model: 48
-                    delegate: Rectangle {
-                        readonly property real deg: index * (360.0 / 48.0)
-                        readonly property bool major: (index % 4) === 0
-                        x: 58 + 51
-                        y: 58 - 0.6
-                        width: major ? 5 : 3
-                        height: 1.2
-                        color: major ? "#99ffffff" : "#4dffffff"
-                        antialiasing: true
-                        transform: Rotation {
-                            origin.x: -51
-                            origin.y: 0.6
-                            angle: deg
+                    model: 90
+                    delegate: Item {
+                        x: hubBadge.c
+                        y: hubBadge.c
+                        width: 0
+                        height: 0
+                        rotation: index * 4.0
+                        Rectangle {
+                            readonly property bool major: (index % 5) === 0
+                            x: keyScope.orbR + 4
+                            y: -height / 2
+                            width: major ? 6 : 3.5
+                            height: 1
+                            color: major ? "#a6ffffff" : "#4dffffff"
+                            antialiasing: true
                         }
                     }
                 }
 
-                // Main charcoal disc
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 98
-                    height: 98
-                    radius: 49
-                    color: "#f21c1c20"
-                    border.color: "#ccffffff"
-                    border.width: 1.2
-                    antialiasing: true
-
-                    // Left-edge accent dot
-                    Rectangle {
-                        width: 6
-                        height: 6
-                        radius: 3
-                        x: -3
-                        y: parent.height * 0.5 - 3
-                        color: root.accentColor
+                // One dot per wallpaper (evenly sampled above 120)
+                Repeater {
+                    model: hubBadge.dotCount
+                    delegate: Rectangle {
+                        readonly property real pos: index * hubBadge.total / Math.max(1, hubBadge.dotCount)
+                        readonly property real ang: hubBadge.dotAngle(pos)
+                        width: hubBadge.dotSize
+                        height: width
+                        radius: width / 2
+                        x: hubBadge.c + Math.cos(ang) * hubBadge.dotR - width / 2
+                        y: hubBadge.c + Math.sin(ang) * hubBadge.dotR - height / 2
+                        color: "#73ffffff"
                         antialiasing: true
                     }
+                }
+
+                // Current-wallpaper marker on the dot ring (follows scrolling)
+                Rectangle {
+                    readonly property real pos: {
+                        const n = Math.max(1, hubBadge.total);
+                        return ((root.animIndex % n) + n) % n;
+                    }
+                    readonly property real ang: hubBadge.dotAngle(pos)
+                    width: 8
+                    height: 8
+                    radius: 4
+                    x: hubBadge.c + Math.cos(ang) * hubBadge.dotR - 4
+                    y: hubBadge.c + Math.sin(ang) * hubBadge.dotR - 4
+                    color: root.accentColor
+                    border.color: "#e6ffffff"
+                    border.width: 1
+                    antialiasing: true
+                    visible: hubBadge.total > 0
+                }
+
+                // Main dark disc
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: keyScope.orbR * 2
+                    height: width
+                    radius: width / 2
+                    color: "#f5111218"
+                    border.color: "#66ffffff"
+                    border.width: 1
+                    antialiasing: true
 
                     Column {
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: -10
-                        spacing: 1
+                        spacing: 9
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: String(root.currentIndex + 1).padStart(2, "0")
                             color: "#ffffff"
-                            font.pixelSize: 28
-                            font.bold: true
+                            font.pixelSize: 42
+                            font.weight: Font.Bold
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "ALL WALLPAPERS"
-                            color: "#8cffffff"
-                            font.pixelSize: 7
-                            font.bold: true
-                            font.letterSpacing: 0.6
+                            color: "#a6ffffff"
+                            font.pixelSize: 8
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 2.2
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "/ " + root.wallpapers.length
-                            color: "#ccffffff"
-                            font.pixelSize: 9
-                            font.bold: true
+                            color: "#d9ffffff"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
                         }
                     }
+                }
+
+                // Diamond marker on the disc's left edge, where the slices emerge
+                Rectangle {
+                    width: 9
+                    height: 9
+                    x: hubBadge.c - keyScope.orbR - width / 2
+                    y: hubBadge.c - height / 2
+                    rotation: 45
+                    color: root.accentColor
+                    border.color: "#ffffff"
+                    border.width: 1
+                    antialiasing: true
                 }
             }
 

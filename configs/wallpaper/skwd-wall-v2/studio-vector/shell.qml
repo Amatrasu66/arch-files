@@ -30,6 +30,18 @@ ShellRoot {
     property bool holding: false
     property bool playing: false
     property bool waitingAssets: false
+    // Reveal gate: the final frame (new wallpaper, opaque) is held until the
+    // rotator confirms the daemon has rendered that same wallpaper underneath
+    // (reveal() IPC). Dissolving on a timer showed the old frame whenever the
+    // daemon handoff was slower than the animation.
+    property bool animDone: false
+    property bool revealConfirmed: false
+
+    // True once the held OLD wallpaper is decoded and the stage is shown.
+    // The rotator waits for the ready file before it stages the config, so
+    // the daemon never swaps before this overlay covers the screen.
+    readonly property bool holdShown: root.holding && oldImg.status === Image.Ready
+    onHoldShownChanged: if (root.holdShown) readyTimer.restart()
 
     function loadActive() { activeProc.running = false; activeProc.running = true; }
 
@@ -51,9 +63,24 @@ ShellRoot {
         if (a.newPath) root.newPath = "file://" + a.newPath;
         if (!a.metaPath) { finishNow(); return; }
         root.playing = true;
+        holdSafety.stop();
         safety.restart();
         metaProc.command = ["cat", a.metaPath];
         metaProc.running = true;
+    }
+
+    // Final frame (new image, opaque) reached: dissolve only once the
+    // rotator confirmed via reveal() that the daemon shows the same image.
+    function animFinished() {
+        if (root.animDone) return;
+        root.animDone = true;
+        if (root.revealConfirmed) { revealFallback.stop(); dissolveAnim.start(); }
+        else revealFallback.restart();
+    }
+
+    function confirmReveal() {
+        root.revealConfirmed = true;
+        if (root.animDone && !dissolveAnim.running) { revealFallback.stop(); dissolveAnim.start(); }
     }
 
     // No meta (prep failed): fade the held old image out to reveal the
@@ -62,14 +89,36 @@ ShellRoot {
         if (root.newPath === "") { Qt.quit(); return; }
         root.holding = true;
         root.uiFade = 0.0;
+        holdSafety.stop();
         safety.restart();
         abortAnim.start();
     }
 
     IpcHandler {
         target: "studiovector"
-        function play(): void { root.loadActive(); }
+        // play() only re-reads active.json; if that still says "hold" the
+        // overlay would keep holding forever, so arm the hold-safety here.
+        function play(): void { holdSafety.restart(); root.loadActive(); }
         function abort(): void { root.finishNow(); }
+        function reveal(): void { root.confirmReveal(); }
+        function ping(): string {
+            if (root.animDone && !root.revealConfirmed) return "revealwait";
+            return root.playing ? "playing" : (root.holdShown ? "holding" : "idle");
+        }
+    }
+
+    // Give the compositor a couple of frames to present the held image.
+    Timer {
+        id: readyTimer
+        interval: 100
+        running: false
+        onTriggered: readyProc.running = true
+    }
+
+    Process {
+        id: readyProc
+        running: false
+        command: ["sh", "-c", "echo 1 > /home/amatrasu/.cache/skwd-wall-v2/studio-vector/ready"]
     }
 
     Process {
@@ -119,17 +168,17 @@ ShellRoot {
 
     NumberAnimation {
         id: abortAnim
-        target: root; property: "bgReveal"; to: 1.0; duration: 400; easing.type: Easing.OutCubic
-        onFinished: dissolveAnim.start()
+        target: root; property: "bgReveal"; to: 1.0; duration: 240; easing.type: Easing.OutCubic
+        onFinished: root.animFinished()
     }
 
-    // Final dissolve: the daemon has already rendered the new wallpaper under
-    // this Bottom-layer overlay, so fade the whole stage out onto it instead
-    // of unmapping in one frame (that hard cut was the visible pop).
+    // Final dissolve, started only after reveal() (or revealFallback): the
+    // daemon shows the same new wallpaper under this Bottom-layer overlay, so
+    // fading the stage out is invisible apart from the UI already gone.
     SequentialAnimation {
         id: dissolveAnim
-        PauseAnimation { duration: 60 }
-        NumberAnimation { target: root; property: "stageOpacity"; from: 1.0; to: 0.0; duration: 420; easing.type: Easing.InOutQuad }
+        PauseAnimation { duration: 30 }
+        NumberAnimation { target: root; property: "stageOpacity"; from: 1.0; to: 0.0; duration: 300; easing.type: Easing.InOutQuad }
         ScriptAction { script: Qt.quit() }
     }
 
@@ -158,7 +207,15 @@ ShellRoot {
             NumberAnimation { target: root; property: "uiFade"; from: 1.0; to: 0.0; duration: 380; easing.type: Easing.InQuad }
         }
 
-        onFinished: dissolveAnim.start()
+        onFinished: root.animFinished()
+    }
+
+    // Never stick: if no reveal() arrives, dissolve anyway.
+    Timer {
+        id: revealFallback
+        interval: 3500
+        running: false
+        onTriggered: if (!dissolveAnim.running) dissolveAnim.start()
     }
 
     Timer {
@@ -174,10 +231,42 @@ ShellRoot {
         }
     }
 
+    // Hold-safety: quit if still holding (not playing) 12 s after play().
+    // Armed only once play() arrives: prep already ran by then, and the
+    // play animation itself is guarded by `safety`.
+    Timer {
+        id: holdSafety
+        interval: 12000
+        running: false
+        onTriggered: if (!root.playing) Qt.quit()
+    }
+
+    // Orphaned-hold watchdog: a legit hold has the staging flag present, or a
+    // rotator run holding curated-rotate.lock (spawning, prepping, playing).
+    // Neither for 12 s straight means the rotator died: quit.
+    property real lastHoldLegitMs: Date.now()
+    Timer {
+        id: orphanCheck
+        interval: 1000
+        repeat: true
+        running: root.holding && !root.playing
+        onRunningChanged: if (running) root.lastHoldLegitMs = Date.now()
+        onTriggered: {
+            if (Date.now() - root.lastHoldLegitMs > 12000) { Qt.quit(); return; }
+            orphanProc.running = true;
+        }
+    }
+    Process {
+        id: orphanProc
+        running: false
+        command: ["sh", "-c", "test -e /home/amatrasu/.cache/skwd-wall-v2/next-is-studio-vector || ! flock -n /home/amatrasu/.cache/skwd-wall-v2/curated-rotate.lock true"]
+        onExited: (exitCode, exitStatus) => { if (exitCode === 0) root.lastHoldLegitMs = Date.now(); }
+    }
+
     // Safety timeout once playback starts (not while holding)
     Timer {
         id: safety
-        interval: 6000
+        interval: 9000
         running: false
         onTriggered: Qt.quit()
     }

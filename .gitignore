@@ -11,8 +11,6 @@ id_ed25519
 *.log
 
 # Environment & local overrides
-.env
-.env.local
 *.local
 
 # Cache and build artifacts
@@ -33,3 +31,4 @@ assets/wallpapers/cat-street.jpg
 assets/wallpapers/laundry.jpg
 assets/wallpapers/sushi.jpg
 docs/screenshots/
+config.bat

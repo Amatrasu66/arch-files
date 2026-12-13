@@ -1,5 +1,5 @@
 [Unit]
-Description=Curated SKWD-Wall Transition Rotator (crossfade, sketch, blue sketch, studio-vector)
+Description=Curated SKWD-Wall Transition Rotator (sketch, blue sketch, studio-vector; crossfade fallback)
 After=skwd-walld.service
 PartOf=skwd-walld.service
 

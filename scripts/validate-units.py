@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+import utils.transport
+import utils.session
 def validate_systemd_unit(file_path):
     errors = []
     warnings = []
