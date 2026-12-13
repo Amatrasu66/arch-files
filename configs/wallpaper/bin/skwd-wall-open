@@ -25,8 +25,9 @@ if [[ "$MODE" == "sandy" || "$MODE" == "radial" ]]; then
     fi
     exit 0
   fi
-  # Sync any newly added wallpapers into 1280x720 radial-thumbs
-  python3 - <<'PY' >/dev/null 2>&1 || true
+  # Sync any newly added wallpapers into 1280x720 radial-thumbs.
+  # Runs in the background so the wheel opens at once; new thumbs show next open.
+  ( nice -n 10 python3 - <<'PY' ) >/dev/null 2>&1 &
 import glob, os, subprocess
 src_dir = os.path.expanduser("~/Pictures/Wallpapers")
 dst_dir = os.path.expanduser("~/.cache/skwd-wall-v2/radial-thumbs")

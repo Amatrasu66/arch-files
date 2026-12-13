@@ -12,15 +12,16 @@ LAST_SEEN_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-last-wall")
 STATE_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-transition-idx")
 LOCK_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
 NEXT_SV_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/next-is-studio-vector")
+RADIAL_FLAG_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/radial-apply.flag")
 SV_CACHE_DIR = os.path.expanduser("~/.cache/skwd-wall-v2/studio-vector")
 SV_QML_DIR = os.path.expanduser("~/.config/skwd-wall-v2/studio-vector")
 SV_PREP_BIN = os.path.expanduser("~/.local/bin/skwd-studio-vector-prep")
 
 CURATED = [
     # crossfade -> sketch -> blue sketch -> studio vector. Sand is no longer used.
-    {"mode": "shader", "family": "fade", "shader": "crossfade", "durationMs": 1200},
-    {"mode": "drawing", "ink": "plain"},
-    {"mode": "drawing", "ink": "plain", "inkColor": "#2f5fd0"},
+    {"mode": "shader", "family": "fade", "shader": "crossfade", "durationMs": 1500},
+    {"mode": "drawing", "ink": "plain", "durationMs": 2200},
+    {"mode": "drawing", "ink": "plain", "inkColor": "#2f5fd0", "durationMs": 2200},
     {"mode": "studio-vector"},
 ]
 
@@ -158,13 +159,51 @@ def main():
         with open(LAST_SEEN_PATH, "w", encoding="utf-8") as f:
             f.write(cur_wall)
 
+        # Radial selector picks apply instantly without advancing or playing transitions.
+        if os.path.exists(RADIAL_FLAG_PATH):
+            saved = {}
+            try:
+                with open(RADIAL_FLAG_PATH, "r", encoding="utf-8") as f:
+                    saved = json.load(f)
+            except Exception:
+                pass
+            try:
+                os.remove(RADIAL_FLAG_PATH)
+            except OSError:
+                pass
+
+            lw_path = extract_path(cur_wall)
+            if os.path.exists(CONFIG_PATH):
+                cfg = load_config()
+                cfg.setdefault("drawing", {})["enabled"] = bool(saved.get("drawing_enabled", False))
+                cfg.setdefault("transition", {})["enabled"] = bool(saved.get("transition_enabled", True))
+                ws = cfg.setdefault("components", {}).setdefault("wallpaperSelector", {})
+                ws["startPosition"] = "applied"
+                try:
+                    lw_type = json.loads(cur_wall).get("type", "static")
+                    if lw_path:
+                        ws["lastAppliedKey"] = f"{lw_type}:{os.path.basename(lw_path)}"
+                except Exception:
+                    pass
+                tmp_path = CONFIG_PATH + ".tmp"
+                with open(tmp_path, "w", encoding="utf-8") as f:
+                    json.dump(cfg, f, indent=2)
+                    f.write("\n")
+                os.replace(tmp_path, CONFIG_PATH)
+
+            if os.path.exists(NEXT_SV_PATH):
+                hold_studio_vector(lw_path)
+            return
+
         # If the transition that just fired was scheduled as studio-vector, play it now!
+        played_sv = False
         if os.path.exists(NEXT_SV_PATH):
             try:
                 os.remove(NEXT_SV_PATH)
             except OSError:
                 pass
             launch_studio_vector(extract_path(prev_wall), extract_path(cur_wall))
+            played_sv = True
 
         idx = 0
         if os.path.exists(STATE_PATH):
@@ -185,7 +224,12 @@ def main():
         # Wait for the transition that is playing to finish before writing
         # config.json: the daemon reloads on config change, and doing that
         # mid-transition was the stutter/glitch seen when switching.
-        time.sleep(played_duration_s(load_config()))
+        if played_sv:
+            deadline = time.monotonic() + 3.2
+            while time.monotonic() < deadline and overlay_pids():
+                time.sleep(0.1)
+        else:
+            time.sleep(played_duration_s(load_config()))
         cfg = load_config()
 
         cfg.setdefault("drawing", {})
@@ -204,6 +248,8 @@ def main():
         if choice["mode"] == "drawing":
             cfg["drawing"]["enabled"] = True
             cfg["drawing"]["ink"] = choice["ink"]
+            if "durationMs" in choice:
+                cfg["drawing"]["durationMs"] = choice["durationMs"]
             if "inkColor" in choice:
                 cfg["drawing"]["inkColor"] = choice["inkColor"]
             else:

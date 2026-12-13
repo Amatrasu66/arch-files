@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Apply a wallpaper from the radial selector with zero transition/drawing animation."""
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import time
+
+CONFIG_PATH = os.path.expanduser("~/.config/skwd-wall-v2/config.json")
+LOCK_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
+FLAG_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/radial-apply.flag")
+SV_QML_DIR = os.path.expanduser("~/.config/skwd-wall-v2/studio-vector")
+
+
+def load_config():
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        raw = f.read().lstrip()
+    cfg, _ = json.JSONDecoder().raw_decode(raw)
+    return cfg
+
+
+def save_config(cfg):
+    tmp_path = CONFIG_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    os.replace(tmp_path, CONFIG_PATH)
+
+
+def main():
+    if len(sys.argv) < 2 or not sys.argv[1]:
+        sys.exit(1)
+    wall_path = sys.argv[1]
+
+    os.makedirs(os.path.dirname(LOCK_PATH), exist_ok=True)
+    with open(LOCK_PATH, "w", encoding="utf-8") as lockf:
+        fcntl.flock(lockf, fcntl.LOCK_EX)
+
+        # Remove any held studio-vector overlay so it doesn't cover the instant swap.
+        subprocess.run(
+            ["pkill", "-f", f"^qs -p {SV_QML_DIR}"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        if os.path.exists(CONFIG_PATH):
+            cfg = load_config()
+            # Preserve existing saved settings if a previous flag wasn't consumed yet.
+            if not os.path.exists(FLAG_PATH):
+                saved = {
+                    "drawing_enabled": cfg.get("drawing", {}).get("enabled", False),
+                    "transition_enabled": cfg.get("transition", {}).get("enabled", True),
+                }
+                tmp_flag = FLAG_PATH + ".tmp"
+                with open(tmp_flag, "w", encoding="utf-8") as f:
+                    json.dump(saved, f)
+                os.replace(tmp_flag, FLAG_PATH)
+
+            cfg.setdefault("drawing", {})["enabled"] = False
+            cfg.setdefault("transition", {})["enabled"] = False
+            save_config(cfg)
+            # Give skwd-walld a moment to reload config.json before applying.
+            time.sleep(0.15)
+
+    res = subprocess.run(["skwd-helm", "apply", wall_path])
+    sys.exit(res.returncode)
+
+
+if __name__ == "__main__":
+    main()

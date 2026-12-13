@@ -28,8 +28,22 @@ ShellRoot {
     // for a moment before the overlay came up.
     property bool holding: false
     property bool playing: false
+    property bool waitingAssets: false
 
     function loadActive() { activeProc.running = false; activeProc.running = true; }
+
+    function tryStartAnim() {
+        if (!root.waitingAssets) return;
+        const ready = (newImg.status === Image.Ready || newImg.status === Image.Error)
+                   && (coralImg.status === Image.Ready || coralImg.status === Image.Error || root.coralPath === "")
+                   && (subjectImg.status === Image.Ready || subjectImg.status === Image.Error || root.subjectPath === "");
+        if (ready) {
+            root.waitingAssets = false;
+            prepTimeout.stop();
+            root.assetsReady = true;
+            vectorAnim.start();
+        }
+    }
 
     function startPlay(a) {
         if (a.oldPath) root.oldPath = "file://" + a.oldPath;
@@ -92,8 +106,9 @@ ShellRoot {
                     if (Array.isArray(m.contour)) root.contour = m.contour;
                     if (m.coral) root.coralPath = "file://" + m.coral;
                     if (m.subject) root.subjectPath = "file://" + m.subject;
-                    root.assetsReady = true;
-                    vectorAnim.start();
+                    root.waitingAssets = true;
+                    prepTimeout.restart();
+                    root.tryStartAnim();
                 } catch (e) {
                     root.finishNow();
                 }
@@ -113,32 +128,45 @@ ShellRoot {
 
         // Stage 1 + Stage 2 overlap: trace contour, pop bounding box, fill coral mask upward
         ParallelAnimation {
-            NumberAnimation { target: root; property: "traceProgress"; from: 0.0; to: 1.0; duration: 420; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: root; property: "traceProgress"; from: 0.0; to: 1.0; duration: 520; easing.type: Easing.InOutCubic }
             SequentialAnimation {
-                PauseAnimation { duration: 220 }
+                PauseAnimation { duration: 260 }
                 ParallelAnimation {
-                    NumberAnimation { target: root; property: "boxOpacity"; from: 0.0; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-                    NumberAnimation { target: root; property: "coralReveal"; from: 0.0; to: 1.0; duration: 340; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: root; property: "boxOpacity"; from: 0.0; to: 1.0; duration: 180; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: root; property: "coralReveal"; from: 0.0; to: 1.0; duration: 420; easing.type: Easing.OutCubic }
                 }
             }
         }
 
         // Stage 3: reveal new subject downward out of the coral cutout
-        NumberAnimation { target: root; property: "subjectReveal"; from: 0.0; to: 1.0; duration: 360; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "subjectReveal"; from: 0.0; to: 1.0; duration: 440; easing.type: Easing.OutCubic }
 
         // Stage 4: reveal full new background & fade Figma UI
         ParallelAnimation {
-            NumberAnimation { target: root; property: "bgReveal"; from: 0.0; to: 1.0; duration: 300; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "uiFade"; from: 1.0; to: 0.0; duration: 240; easing.type: Easing.InQuad }
+            NumberAnimation { target: root; property: "bgReveal"; from: 0.0; to: 1.0; duration: 380; easing.type: Easing.OutCubic }
+            NumberAnimation { target: root; property: "uiFade"; from: 1.0; to: 0.0; duration: 300; easing.type: Easing.InQuad }
         }
 
         onFinished: Qt.quit()
     }
 
+    Timer {
+        id: prepTimeout
+        interval: 450
+        running: false
+        onTriggered: {
+            if (root.waitingAssets) {
+                root.waitingAssets = false;
+                root.assetsReady = true;
+                vectorAnim.start();
+            }
+        }
+    }
+
     // Safety timeout once playback starts (not while holding)
     Timer {
         id: safety
-        interval: 3500
+        interval: 4500
         running: false
         onTriggered: Qt.quit()
     }
@@ -163,24 +191,31 @@ ShellRoot {
             anchors.fill: parent
             visible: root.assetsReady || root.holding
 
-            // Previous wallpaper underneath
+            // Previous wallpaper underneath (stays opaque so desktop never bleeds through)
             Image {
+                id: oldImg
                 anchors.fill: parent
                 source: root.oldPath
+                sourceSize.width: 1920
+                sourceSize.height: 1080
                 fillMode: Image.PreserveAspectCrop
-                opacity: 1.0 - root.bgReveal
-                asynchronous: false
+                opacity: 1.0
+                asynchronous: true
                 cache: true
             }
 
             // Full new wallpaper revealing cleanly in Stage 4
             Image {
+                id: newImg
                 anchors.fill: parent
                 source: root.newPath
+                sourceSize.width: 1920
+                sourceSize.height: 1080
                 fillMode: Image.PreserveAspectCrop
                 opacity: root.bgReveal
-                asynchronous: false
+                asynchronous: true
                 cache: true
+                onStatusChanged: root.tryStartAnim()
             }
 
             // Coral cutout mask rising upward inside bounding area
@@ -200,14 +235,18 @@ ShellRoot {
                 visible: root.coralReveal > 0.005 && root.uiFade > 0.01
 
                 Image {
+                    id: coralImg
                     x: 0
                     y: -parent.y
                     width: stage.width
                     height: stage.height
                     source: root.coralPath
+                    sourceSize.width: 1920
+                    sourceSize.height: 1080
                     fillMode: Image.PreserveAspectCrop
-                    asynchronous: false
+                    asynchronous: true
                     cache: true
+                    onStatusChanged: root.tryStartAnim()
                 }
             }
 
@@ -222,19 +261,23 @@ ShellRoot {
                 width: stage.width
                 height: revealBottom
                 clip: true
-                opacity: 1.0 - root.bgReveal
-                visible: root.subjectReveal > 0.005 && root.bgReveal < 0.99
+                opacity: 1.0
+                visible: root.subjectReveal > 0.005
 
                 Image {
+                    id: subjectImg
                     anchors.fill: undefined
                     x: 0
                     y: 0
                     width: stage.width
                     height: stage.height
                     source: root.subjectPath
+                    sourceSize.width: 1920
+                    sourceSize.height: 1080
                     fillMode: Image.PreserveAspectCrop
-                    asynchronous: false
+                    asynchronous: true
                     cache: true
+                    onStatusChanged: root.tryStartAnim()
                 }
             }
 

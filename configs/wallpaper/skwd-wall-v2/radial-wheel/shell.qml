@@ -16,7 +16,8 @@ ShellRoot {
     property real hubSlide: 0.0          // 0 -> 1 hub slide in from right
     property real lineProgress: 0.0      // 0 -> 1 center line shoot across
     property real backdropOpacity: 0.0   // 0 -> 1 backdrop dim
-    property real selectExpand: 0.0      // 0 -> 1 center wedge expand on apply
+    property real selectSweep: 0.0       // 0 -> 1 clockwise sweep up-right & shrink on apply
+    property real hubOpacity: 1.0        // 1 -> 0 hub fade out early on apply
     property real overlayFade: 1.0       // 1 -> 0 fade out on apply/close
     property bool isClosing: false
     property bool isApplying: false
@@ -43,8 +44,8 @@ ShellRoot {
 
     Behavior on animIndex {
         SmoothedAnimation {
-            velocity: 14.0
-            duration: 210
+            velocity: 11.0
+            duration: 300
             reversingMode: SmoothedAnimation.Immediate
         }
     }
@@ -105,36 +106,40 @@ ShellRoot {
     ParallelAnimation {
         id: openAnim
         running: true
-        NumberAnimation { target: root; property: "backdropOpacity"; from: 0.0; to: 1.0; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "hubSlide"; from: 0.0; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "lineProgress"; from: 0.0; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "backdropOpacity"; from: 0.0; to: 1.0; duration: 320; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "hubSlide"; from: 0.0; to: 1.0; duration: 380; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "lineProgress"; from: 0.0; to: 1.0; duration: 220; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            PauseAnimation { duration: 60 }
-            NumberAnimation { target: root; property: "openProgress"; from: 0.0; to: 1.0; duration: 300; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 80 }
+            NumberAnimation { target: root; property: "openProgress"; from: 0.0; to: 1.0; duration: 480; easing.type: Easing.OutQuint }
         }
     }
 
     // Dismiss animation (Esc / Q): fan folds back into line, hub slides out, backdrop fades
     ParallelAnimation {
         id: dismissAnim
-        NumberAnimation { target: root; property: "openProgress"; to: 0.0; duration: 210; easing.type: Easing.InCubic }
-        NumberAnimation { target: root; property: "backdropOpacity"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+        NumberAnimation { target: root; property: "openProgress"; to: 0.0; duration: 320; easing.type: Easing.InCubic }
+        NumberAnimation { target: root; property: "backdropOpacity"; to: 0.0; duration: 340; easing.type: Easing.InCubic }
         SequentialAnimation {
-            PauseAnimation { duration: 70 }
+            PauseAnimation { duration: 90 }
             ParallelAnimation {
-                NumberAnimation { target: root; property: "lineProgress"; to: 0.0; duration: 140; easing.type: Easing.InCubic }
-                NumberAnimation { target: root; property: "hubSlide"; to: 0.0; duration: 170; easing.type: Easing.InCubic }
+                NumberAnimation { target: root; property: "lineProgress"; to: 0.0; duration: 200; easing.type: Easing.InCubic }
+                NumberAnimation { target: root; property: "hubSlide"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
             }
         }
         onFinished: Qt.quit()
     }
 
-    // Select-and-apply close animation: center slice expands, side wedges fold, overlay fades
+    // Select-and-apply close animation: fan sweeps clockwise up toward top-right and shrinks away
     ParallelAnimation {
         id: selectCloseAnim
-        NumberAnimation { target: root; property: "selectExpand"; from: 0.0; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "hubSlide"; to: 0.0; duration: 200; easing.type: Easing.InCubic }
-        NumberAnimation { target: root; property: "overlayFade"; to: 0.0; duration: 260; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "selectSweep"; from: 0.0; to: 1.0; duration: 600; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: root; property: "hubOpacity"; from: 1.0; to: 0.0; duration: 220; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "backdropOpacity"; to: 0.0; duration: 420; easing.type: Easing.InQuad }
+        SequentialAnimation {
+            PauseAnimation { duration: 260 }
+            NumberAnimation { target: root; property: "overlayFade"; from: 1.0; to: 0.0; duration: 340; easing.type: Easing.InQuad }
+        }
         onFinished: {
             root.closeAnimDone = true;
             if (root.applyDone || !applyProc.running) Qt.quit();
@@ -176,7 +181,7 @@ ShellRoot {
         applyDone = false;
         closeAnimDone = false;
         openAnim.stop();
-        applyProc.command = ["skwd-helm", "apply", item.path];
+        applyProc.command = ["skwd-radial-apply", item.path];
         applyProc.running = true;
         selectCloseAnim.start();
     }
@@ -217,16 +222,18 @@ ShellRoot {
                 }
             }
 
-            readonly property real hubX: (width - 22) + (1.0 - root.hubSlide) * 90
+            readonly property real hubX: (width - 40) + (1.0 - root.hubSlide) * 140
             readonly property real hubY: height / 2
             readonly property real maxR: Math.hypot(width, height) + 200
-            readonly property real centerSpanDeg: (30.0 + root.selectExpand * 146.0) * root.openProgress
-            readonly property real sideSpanDeg: (13.5 * (1.0 - root.selectExpand)) * root.openProgress
+            readonly property real sweepRotDeg: root.selectSweep * 105.0
+            readonly property real shrinkFactor: Math.max(0.0, 1.0 - root.selectSweep * 0.92)
+            readonly property real centerSpanDeg: 42.0 * root.openProgress * shrinkFactor
+            readonly property real sideSpanDeg: 11.0 * root.openProgress * shrinkFactor
 
             function angleDegForOffset(off) {
-                if (Math.abs(off) <= 0.5) return 180.0 - off * centerSpanDeg;
+                if (Math.abs(off) <= 0.5) return 180.0 + sweepRotDeg - off * centerSpanDeg;
                 const s = off > 0 ? 1 : -1;
-                return 180.0 - s * (centerSpanDeg * 0.5 + (Math.abs(off) - 0.5) * sideSpanDeg);
+                return 180.0 + sweepRotDeg - s * (centerSpanDeg * 0.5 + (Math.abs(off) - 0.5) * sideSpanDeg);
             }
 
             function thumbPath(wp) {
@@ -253,18 +260,18 @@ ShellRoot {
                 opacity: 1.0 - (root.openProgress / 0.08)
             }
 
-            // GPU-clipped radial wedges (13 slots: -6 .. +6)
+            // GPU-clipped radial wedges (17 slots: -8 .. +8)
             Item {
                 anchors.fill: parent
                 visible: root.wallpapers.length > 0 && root.openProgress > 0.005
 
                 Repeater {
-                    model: 13
+                    model: 17
                     delegate: Item {
                         id: wedgeSlot
                         anchors.fill: parent
 
-                        readonly property int k: index - 6
+                        readonly property int k: index - 8
                         readonly property real baseFloor: Math.floor(root.animIndex)
                         readonly property real frac: root.animIndex - baseFloor
                         readonly property real rel: k - frac
@@ -337,6 +344,8 @@ ShellRoot {
                                     Image {
                                         anchors.fill: parent
                                         source: wedgeSlot.isCenter ? wedgeSlot.fullUrl : ""
+                                        sourceSize.width: 1371
+                                        sourceSize.height: 771
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: true
@@ -384,38 +393,86 @@ ShellRoot {
                 }
             }
 
-            // Right-edge hub badge: small dark disc, thin white ring, bold index over "ALL / total"
-            Rectangle {
-                x: keyScope.hubX - 26
-                y: keyScope.hubY - 26
-                width: 52
-                height: 52
-                radius: 26
-                color: "#f20b0d12"
-                border.color: "#e6ffffff"
-                border.width: 1.2
-                antialiasing: true
+            // Right-edge hub badge: charcoal disc, outer tick ring, accent dot, bold index over "ALL WALLPAPERS / total"
+            Item {
+                id: hubBadge
+                x: keyScope.hubX - 58
+                y: keyScope.hubY - 58
+                width: 116
+                height: 116
+                opacity: root.hubOpacity
+                visible: opacity > 0.01
                 z: 200
 
-                Column {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: -6
-                    spacing: 0
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: String(root.currentIndex + 1).padStart(2, "0")
-                        color: "#ffffff"
-                        font.pixelSize: 15
-                        font.bold: true
+                // Outer tick ring
+                Repeater {
+                    model: 48
+                    delegate: Rectangle {
+                        readonly property real deg: index * (360.0 / 48.0)
+                        readonly property bool major: (index % 4) === 0
+                        x: 58 + 51
+                        y: 58 - 0.6
+                        width: major ? 5 : 3
+                        height: 1.2
+                        color: major ? "#99ffffff" : "#4dffffff"
+                        antialiasing: true
+                        transform: Rotation {
+                            origin.x: -51
+                            origin.y: 0.6
+                            angle: deg
+                        }
                     }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "ALL / " + root.wallpapers.length
-                        color: "#b3ffffff"
-                        font.pixelSize: 6
-                        font.bold: true
-                        font.letterSpacing: 0.4
+                }
+
+                // Main charcoal disc
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 98
+                    height: 98
+                    radius: 49
+                    color: "#f21c1c20"
+                    border.color: "#ccffffff"
+                    border.width: 1.2
+                    antialiasing: true
+
+                    // Left-edge accent dot
+                    Rectangle {
+                        width: 6
+                        height: 6
+                        radius: 3
+                        x: -3
+                        y: parent.height * 0.5 - 3
+                        color: root.accentColor
+                        antialiasing: true
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: -10
+                        spacing: 1
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: String(root.currentIndex + 1).padStart(2, "0")
+                            color: "#ffffff"
+                            font.pixelSize: 28
+                            font.bold: true
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "ALL WALLPAPERS"
+                            color: "#8cffffff"
+                            font.pixelSize: 7
+                            font.bold: true
+                            font.letterSpacing: 0.6
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "/ " + root.wallpapers.length
+                            color: "#ccffffff"
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
                     }
                 }
             }

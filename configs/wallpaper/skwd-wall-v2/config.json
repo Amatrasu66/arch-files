@@ -7,7 +7,7 @@
       "cornersSame": true,
       "displayMode": "slices",
       "expandedWidth": 600.0,
-      "lastAppliedKey": "static:windows-xp.jpg",
+      "lastAppliedKey": "static:crane.png",
       "loopAround": true,
       "roundCorners": true,
       "savedLayouts": [
@@ -47,7 +47,7 @@
   "drawing": {
     "autoPrepare": true,
     "device": "cpu",
-    "durationMs": 1800,
+    "durationMs": 2200,
     "enabled": false,
     "ink": "plain",
     "onBattery": true,
@@ -71,6 +71,14 @@
   },
   "launch": {
     "animation": "fade"
+  },
+  "lockScreens": {
+    "dms": false,
+    "hyprlock": false,
+    "mode": "follow",
+    "noctalia": false,
+    "sddmImage": "",
+    "swaylock": true
   },
   "motion": {
     "filterSwapSpeed": "standard",
@@ -304,8 +312,8 @@
     "style": "vibrant"
   },
   "transition": {
-    "durationMs": 1200,
-    "enabled": false,
+    "durationMs": 1500,
+    "enabled": true,
     "family": "fade",
     "fps": 45,
     "presetTiming": true,
