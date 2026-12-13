@@ -225,7 +225,7 @@ def main():
         # config.json: the daemon reloads on config change, and doing that
         # mid-transition was the stutter/glitch seen when switching.
         if played_sv:
-            deadline = time.monotonic() + 3.2
+            deadline = time.monotonic() + 4.5
             while time.monotonic() < deadline and overlay_pids():
                 time.sleep(0.1)
         else:

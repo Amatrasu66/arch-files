@@ -20,6 +20,7 @@ ShellRoot {
     property real subjectReveal: 0.0
     property real bgReveal: 0.0
     property real uiFade: 1.0
+    property real stageOpacity: 1.0
     property bool assetsReady: false
     // Hold mode: the rotator starts this overlay right after studio-vector is
     // staged, showing the CURRENT wallpaper opaque on the bottom layer. The
@@ -119,7 +120,17 @@ ShellRoot {
     NumberAnimation {
         id: abortAnim
         target: root; property: "bgReveal"; to: 1.0; duration: 400; easing.type: Easing.OutCubic
-        onFinished: Qt.quit()
+        onFinished: dissolveAnim.start()
+    }
+
+    // Final dissolve: the daemon has already rendered the new wallpaper under
+    // this Bottom-layer overlay, so fade the whole stage out onto it instead
+    // of unmapping in one frame (that hard cut was the visible pop).
+    SequentialAnimation {
+        id: dissolveAnim
+        PauseAnimation { duration: 60 }
+        NumberAnimation { target: root; property: "stageOpacity"; from: 1.0; to: 0.0; duration: 420; easing.type: Easing.InOutQuad }
+        ScriptAction { script: Qt.quit() }
     }
 
     SequentialAnimation {
@@ -143,11 +154,11 @@ ShellRoot {
 
         // Stage 4: reveal full new background & fade Figma UI
         ParallelAnimation {
-            NumberAnimation { target: root; property: "bgReveal"; from: 0.0; to: 1.0; duration: 380; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "uiFade"; from: 1.0; to: 0.0; duration: 300; easing.type: Easing.InQuad }
+            NumberAnimation { target: root; property: "bgReveal"; from: 0.0; to: 1.0; duration: 520; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: root; property: "uiFade"; from: 1.0; to: 0.0; duration: 380; easing.type: Easing.InQuad }
         }
 
-        onFinished: Qt.quit()
+        onFinished: dissolveAnim.start()
     }
 
     Timer {
@@ -166,7 +177,7 @@ ShellRoot {
     // Safety timeout once playback starts (not while holding)
     Timer {
         id: safety
-        interval: 4500
+        interval: 6000
         running: false
         onTriggered: Qt.quit()
     }
@@ -190,6 +201,7 @@ ShellRoot {
             id: stage
             anchors.fill: parent
             visible: root.assetsReady || root.holding
+            opacity: root.stageOpacity
 
             // Previous wallpaper underneath (stays opaque so desktop never bleeds through)
             Image {
