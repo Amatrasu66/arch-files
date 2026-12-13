@@ -17,13 +17,27 @@ SV_CACHE_DIR = os.path.expanduser("~/.cache/skwd-wall-v2/studio-vector")
 SV_QML_DIR = os.path.expanduser("~/.config/skwd-wall-v2/studio-vector")
 SV_PREP_BIN = os.path.expanduser("~/.local/bin/skwd-studio-vector-prep")
 
+SV_READY_PATH = os.path.join(SV_CACHE_DIR, "ready")
+HOLD_READY_TIMEOUT_S = 3.0
+DAEMON_LOG_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/skwd-walld.log")
+# Upper bound on waiting for the daemon's render handoff before revealing
+# anyway; the overlay has its own fallback too, so it can never stick.
+REVEAL_WAIT_TIMEOUT_S = 4.0
+
+# The idx file holds the index of the entry that config.json is staged for,
+# i.e. the transition the NEXT apply plays (taken modulo len(CURATED)). Each
+# run stages CURATED[idx+1] and writes idx+1, so 0 means "the next apply is
+# the first entry (plain sketch)" once config.json holds that entry.
 CURATED = [
-    # crossfade -> sketch -> blue sketch -> studio vector. Sand is no longer used.
-    {"mode": "shader", "family": "fade", "shader": "crossfade", "durationMs": 1500},
+    # sketch -> blue sketch -> studio vector. Crossfade is only the fallback.
     {"mode": "drawing", "ink": "plain", "durationMs": 2200},
     {"mode": "drawing", "ink": "plain", "inkColor": "#2f5fd0", "durationMs": 2200},
     {"mode": "studio-vector"},
 ]
+
+# Used whenever studio-vector can't be staged, and kept as the daemon's
+# transition so any non-drawing apply is a quick fade, never a hard cut.
+FALLBACK = {"family": "fade", "shader": "crossfade", "durationMs": 750}
 
 
 def current_wallpaper_key():
@@ -34,6 +48,17 @@ def current_wallpaper_key():
             return f.read().strip()
     except Exception:
         return ""
+
+
+def newer_apply_pending(cur_wall):
+    """True when a wallpaper newer than cur_wall has been applied since this
+    run started; its own queued run will drive the transition instead."""
+    now = current_wallpaper_key()
+    return bool(now) and now != cur_wall
+
+
+def log(msg):
+    print(msg, file=sys.stderr, flush=True)
 
 
 def extract_path(raw_json):
@@ -57,9 +82,13 @@ def overlay_pids():
     return [int(p) for p in r.stdout.split() if p.isdigit()]
 
 
-def spawn_overlay():
+def kill_overlays():
     subprocess.run(["pkill", "-f", f"^qs -p {SV_QML_DIR}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.Popen(
+
+
+def spawn_overlay():
+    kill_overlays()
+    return subprocess.Popen(
         ["qs", "-p", SV_QML_DIR],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -80,16 +109,83 @@ def ipc(fn):
 
 
 def hold_studio_vector(cur_path):
-    """Studio-vector is staged for the NEXT apply. Put the overlay up now,
-    showing the current wallpaper, so the daemon's hard cut to the next
-    wallpaper happens underneath it and is never seen."""
+    """Put the overlay up showing the current wallpaper and wait until the
+    QML reports it is on screen (ready file). Returns True only then; the
+    caller stages studio-vector only after that, so the next apply always
+    swaps underneath an overlay that is already visible."""
     if not cur_path or not os.path.exists(cur_path):
-        return
+        return False
+    try:
+        os.remove(SV_READY_PATH)
+    except OSError:
+        pass
     write_active({"mode": "hold", "holdPath": cur_path})
-    spawn_overlay()
+    try:
+        proc = spawn_overlay()
+    except OSError:
+        return False
+    deadline = time.monotonic() + HOLD_READY_TIMEOUT_S
+    while time.monotonic() < deadline:
+        if os.path.exists(SV_READY_PATH):
+            return True
+        if proc.poll() is not None:
+            return False
+        time.sleep(0.05)
+    try:
+        proc.kill()
+        proc.wait(timeout=1)
+    except Exception:
+        pass
+    return False
 
 
-def launch_studio_vector(old_path, new_path):
+def daemon_shows(new_path):
+    """True once the daemon's latest apply is new_path and its render handoff
+    is logged, i.e. the new wallpaper is what the daemon presents now."""
+    try:
+        with open(DAEMON_LOG_PATH, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 65536))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return False
+    gen = None
+    for line in reversed(lines):
+        i = line.find("apply gen=")
+        if i < 0 or ": static to=" not in line:
+            continue
+        rest = line[i + len("apply gen="):]
+        gen_s, _, tail = rest.partition(": static to=")
+        if tail.split(" output=", 1)[0] != new_path:
+            return False
+        gen = gen_s
+        break
+    if gen is None:
+        return False
+    marker = f"apply gen={gen}: static render handoff"
+    return any(marker in line for line in lines)
+
+
+def reveal_when_shown(new_path):
+    """Hold the overlay's final (opaque, new-wallpaper) frame until the daemon
+    has rendered new_path underneath, then let it dissolve."""
+    t0 = time.monotonic()
+    deadline = t0 + REVEAL_WAIT_TIMEOUT_S
+    confirmed = False
+    while time.monotonic() < deadline:
+        if daemon_shows(new_path):
+            confirmed = True
+            break
+        if not overlay_pids():
+            return
+        time.sleep(0.05)
+    ok = ipc("reveal")
+    print(f"studio-vector reveal: handoff {'confirmed' if confirmed else 'TIMEOUT'} "
+          f"after {int((time.monotonic() - t0) * 1000)} ms, ipc={'ok' if ok else 'fail'}",
+          file=sys.stderr, flush=True)
+
+
+def launch_studio_vector(old_path, new_path, cur_wall):
     if not new_path or not os.path.exists(new_path):
         ipc("abort")
         return
@@ -99,16 +195,27 @@ def launch_studio_vector(old_path, new_path):
     meta_path = os.path.join(SV_CACHE_DIR, stem, "meta.json")
     if not os.path.exists(meta_path) and os.path.exists(SV_PREP_BIN):
         subprocess.run([SV_PREP_BIN, new_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if newer_apply_pending(cur_wall):
+        # Another wallpaper went up meanwhile: never animate to a wallpaper
+        # that is no longer current. Fade the held frame out instead.
+        log(f"studio-vector: stale play to {new_path} skipped (newer apply)")
+        if not ipc("abort"):
+            kill_overlays()
+        return
     if not os.path.exists(meta_path):
         # No vector assets: let the held overlay fade to the new wallpaper.
         write_active({"mode": "play", "oldPath": old_path, "newPath": new_path, "metaPath": ""})
         if not ipc("abort"):
             subprocess.run(["pkill", "-f", f"^qs -p {SV_QML_DIR}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        reveal_when_shown(new_path)
         return
     write_active({"mode": "play", "oldPath": old_path, "newPath": new_path, "metaPath": meta_path})
-    if not ipc("play"):
-        # No hold overlay (e.g. first run after login): start one directly.
-        spawn_overlay()
+    # No late spawn if the hold overlay is gone: the daemon has already shown
+    # the new wallpaper (with the fallback crossfade), and an overlay popping
+    # up now with the old one was the glitch.
+    if ipc("play"):
+        reveal_when_shown(new_path)
 
 
 def played_duration_s(cfg):
@@ -124,6 +231,38 @@ def played_duration_s(cfg):
     except (TypeError, ValueError):
         ms = 1200
     return min(2.5, (max(ms, 1200) + 300) / 1000.0)
+
+
+def apply_fallback(cfg):
+    cfg["transition"]["enabled"] = True
+    cfg["transition"]["family"] = FALLBACK["family"]
+    cfg["transition"]["shader"] = FALLBACK["shader"]
+    cfg["transition"]["durationMs"] = FALLBACK["durationMs"]
+    cfg["transition"]["presetTiming"] = True
+    cfg["transition"].pop("sandQuality", None)
+    cfg["transition"].pop("sandSharp", None)
+
+
+def save_config(cfg):
+    tmp_path = CONFIG_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    os.replace(tmp_path, CONFIG_PATH)
+
+
+def unstage_studio_vector():
+    """Hold failed: drop the flag and fall back to the plain crossfade."""
+    try:
+        os.remove(NEXT_SV_PATH)
+    except OSError:
+        pass
+    if os.path.exists(CONFIG_PATH):
+        cfg = load_config()
+        cfg.setdefault("drawing", {})["enabled"] = False
+        cfg.setdefault("transition", {})
+        apply_fallback(cfg)
+        save_config(cfg)
 
 
 def load_config():
@@ -144,7 +283,8 @@ def main():
 
         if "--hold" in sys.argv[1:]:
             if os.path.exists(NEXT_SV_PATH) and not overlay_pids():
-                hold_studio_vector(extract_path(cur_wall))
+                if not hold_studio_vector(extract_path(cur_wall)):
+                    unstage_studio_vector()
             return
 
         prev_wall = ""
@@ -185,14 +325,11 @@ def main():
                         ws["lastAppliedKey"] = f"{lw_type}:{os.path.basename(lw_path)}"
                 except Exception:
                     pass
-                tmp_path = CONFIG_PATH + ".tmp"
-                with open(tmp_path, "w", encoding="utf-8") as f:
-                    json.dump(cfg, f, indent=2)
-                    f.write("\n")
-                os.replace(tmp_path, CONFIG_PATH)
+                save_config(cfg)
 
             if os.path.exists(NEXT_SV_PATH):
-                hold_studio_vector(lw_path)
+                if not hold_studio_vector(lw_path):
+                    unstage_studio_vector()
             return
 
         # If the transition that just fired was scheduled as studio-vector, play it now!
@@ -202,20 +339,22 @@ def main():
                 os.remove(NEXT_SV_PATH)
             except OSError:
                 pass
-            launch_studio_vector(extract_path(prev_wall), extract_path(cur_wall))
+            launch_studio_vector(extract_path(prev_wall), extract_path(cur_wall), cur_wall)
             played_sv = True
+        elif overlay_pids():
+            # Stray hold overlay with nothing staged: fade it out.
+            if not ipc("abort"):
+                kill_overlays()
 
         idx = 0
         if os.path.exists(STATE_PATH):
             try:
                 with open(STATE_PATH, "r", encoding="utf-8") as f:
-                    idx = (int(f.read().strip()) + 1) % len(CURATED)
+                    idx = int(f.read().strip()) % len(CURATED)
             except Exception:
                 idx = 0
 
-        with open(STATE_PATH, "w", encoding="utf-8") as f:
-            f.write(str(idx))
-
+        idx = (idx + 1) % len(CURATED)
         choice = CURATED[idx]
 
         if not os.path.exists(CONFIG_PATH):
@@ -225,11 +364,23 @@ def main():
         # config.json: the daemon reloads on config change, and doing that
         # mid-transition was the stutter/glitch seen when switching.
         if played_sv:
-            deadline = time.monotonic() + 4.5
+            deadline = time.monotonic() + 9.5  # overlay safety timer is 9 s
             while time.monotonic() < deadline and overlay_pids():
+                if newer_apply_pending(cur_wall):
+                    break
                 time.sleep(0.1)
         else:
-            time.sleep(played_duration_s(load_config()))
+            deadline = time.monotonic() + played_duration_s(load_config())
+            while time.monotonic() < deadline and not newer_apply_pending(cur_wall):
+                time.sleep(0.1)
+        # A newer apply already queued its own run behind this lock: leave idx
+        # and config alone so that run stages this same next mode for the
+        # wallpaper that is actually current (curated order unchanged).
+        if newer_apply_pending(cur_wall):
+            log(f"stale run skipped: {extract_path(cur_wall)} superseded, idx stays {(idx - 1) % len(CURATED)}")
+            return
+        with open(STATE_PATH, "w", encoding="utf-8") as f:
+            f.write(str(idx))
         cfg = load_config()
 
         cfg.setdefault("drawing", {})
@@ -254,30 +405,34 @@ def main():
                 cfg["drawing"]["inkColor"] = choice["inkColor"]
             else:
                 cfg["drawing"].pop("inkColor", None)
-            cfg["transition"]["enabled"] = True
+            apply_fallback(cfg)
         elif choice["mode"] == "studio-vector":
-            cfg["drawing"]["enabled"] = False
-            cfg["transition"]["enabled"] = False
-            with open(NEXT_SV_PATH, "w", encoding="utf-8") as f:
-                f.write("1")
+            apply_fallback(cfg)
+            # Overlay first, config second: only stage studio-vector once the
+            # hold overlay is confirmed on screen showing the current wallpaper.
+            held = os.path.exists(SV_PREP_BIN) and hold_studio_vector(lw_path)
+            if held and newer_apply_pending(cur_wall):
+                # The hold shows a wallpaper that was just replaced: drop it
+                # rather than staging on a rewound frame.
+                log(f"stale hold of {lw_path} dropped (newer apply)")
+                kill_overlays()
+                held = False
+            if held:
+                cfg["drawing"]["enabled"] = False
+                # The overlay covers the swap, so the daemon hard-cuts under
+                # it: a crossfade there meant the overlay could dissolve onto
+                # a half-faded old frame. apply_fallback re-enables it at the
+                # next staging or on unstage.
+                cfg["transition"]["enabled"] = False
+                with open(NEXT_SV_PATH, "w", encoding="utf-8") as f:
+                    f.write("1")
+            else:
+                cfg["drawing"]["enabled"] = False
         else:
             cfg["drawing"]["enabled"] = False
-            cfg["transition"]["enabled"] = True
-            cfg["transition"]["family"] = choice["family"]
-            cfg["transition"]["shader"] = choice["shader"]
-            cfg["transition"]["durationMs"] = choice["durationMs"]
-            cfg["transition"]["presetTiming"] = True
-            cfg["transition"].pop("sandQuality", None)
-            cfg["transition"].pop("sandSharp", None)
+            apply_fallback(cfg)
 
-        tmp_path = CONFIG_PATH + ".tmp"
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
-            f.write("\n")
-        os.replace(tmp_path, CONFIG_PATH)
-
-        if choice["mode"] == "studio-vector":
-            hold_studio_vector(lw_path)
+        save_config(cfg)
 
 
 if __name__ == "__main__":

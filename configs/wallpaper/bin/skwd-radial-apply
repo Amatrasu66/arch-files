@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Apply a wallpaper from the radial selector with zero transition/drawing animation."""
+"""Apply a wallpaper from the radial selector with no daemon transition.
+
+The wheel's expanded slice covers the screen while this runs, so the daemon's
+instant swap is hidden. Prints one line to stdout once the daemon is known to
+show the new wallpaper, so the wheel can fade out onto it:
+  APPLIED <ms> <source>   confirmed (source: handoff | current)
+  TIMEOUT <ms>            not confirmed within CONFIRM_TIMEOUT_S
+"""
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -11,6 +19,12 @@ CONFIG_PATH = os.path.expanduser("~/.config/skwd-wall-v2/config.json")
 LOCK_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/curated-rotate.lock")
 FLAG_PATH = os.path.expanduser("~/.cache/skwd-wall-v2/radial-apply.flag")
 SV_QML_DIR = os.path.expanduser("~/.config/skwd-wall-v2/studio-vector")
+WALLD_LOG = os.path.expanduser("~/.cache/skwd-wall-v2/skwd-walld.log")
+
+CONFIRM_TIMEOUT_S = 5.0
+POLL_S = 0.03
+# The handoff line means the frame was submitted; allow the compositor to present it.
+SETTLE_S = 0.05
 
 
 def load_config():
@@ -28,10 +42,67 @@ def save_config(cfg):
     os.replace(tmp_path, CONFIG_PATH)
 
 
+def log_size():
+    try:
+        return os.path.getsize(WALLD_LOG)
+    except OSError:
+        return 0
+
+
+def current_path():
+    try:
+        out = subprocess.run(["skwd-helm", "current", "--json"], capture_output=True,
+                             text=True, timeout=2).stdout
+        outs = json.loads(out).get("outputs") or []
+        return (outs[0].get("current") or outs[0].get("path") or "") if outs else ""
+    except Exception:
+        return ""
+
+
+class HandoffWatcher:
+    """Scans new walld log lines for this path's 'render handoff'."""
+
+    def __init__(self, wall_path, offset):
+        self.offset = offset
+        self.buf = ""
+        self.gen = None
+        self.start_re = re.compile(r"apply gen=(\d+): static to=" + re.escape(wall_path) + r" ")
+
+    def poll(self):
+        size = log_size()
+        if size < self.offset:  # rotated/truncated
+            self.offset = 0
+        if size == self.offset:
+            return False
+        try:
+            with open(WALLD_LOG, "r", encoding="utf-8", errors="replace") as f:
+                f.seek(self.offset)
+                chunk = f.read()
+                self.offset = f.tell()
+        except OSError:
+            return False
+        self.buf += chunk
+        lines = self.buf.split("\n")
+        self.buf = lines.pop()
+        for line in lines:
+            if self.gen is None:
+                m = self.start_re.search(line)
+                if m:
+                    self.gen = m.group(1)
+            elif f"apply gen={self.gen}: static render handoff" in line:
+                return True
+        return False
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
 def main():
     if len(sys.argv) < 2 or not sys.argv[1]:
         sys.exit(1)
     wall_path = sys.argv[1]
+    t0 = time.monotonic()
 
     os.makedirs(os.path.dirname(LOCK_PATH), exist_ok=True)
     with open(LOCK_PATH, "w", encoding="utf-8") as lockf:
@@ -63,8 +134,35 @@ def main():
             # Give skwd-walld a moment to reload config.json before applying.
             time.sleep(0.15)
 
-    res = subprocess.run(["skwd-helm", "apply", wall_path])
-    sys.exit(res.returncode)
+    watcher = HandoffWatcher(wall_path, log_size())
+    proc = subprocess.Popen(["skwd-helm", "apply", wall_path], stdout=subprocess.DEVNULL)
+    t_apply = time.monotonic()
+    confirmed = None
+    while confirmed is None and time.monotonic() - t_apply < CONFIRM_TIMEOUT_S:
+        if watcher.poll():
+            confirmed = "handoff"
+            break
+        if proc.poll() is not None:
+            # Request finished (also covers re-applying the current wallpaper,
+            # where the daemon may not log a new generation).
+            if watcher.poll():
+                confirmed = "handoff"
+            elif proc.returncode == 0 and current_path() == wall_path:
+                confirmed = "current"
+            else:
+                break
+        time.sleep(POLL_S)
+
+    if confirmed:
+        time.sleep(SETTLE_S)
+        say(f"APPLIED {int((time.monotonic() - t0) * 1000)} {confirmed}")
+    else:
+        say(f"TIMEOUT {int((time.monotonic() - t0) * 1000)}")
+    try:
+        rc = proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        rc = 1
+    sys.exit(rc)
 
 
 if __name__ == "__main__":
