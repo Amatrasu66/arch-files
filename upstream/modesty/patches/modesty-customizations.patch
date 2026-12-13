@@ -2514,7 +2514,7 @@ index a6db54b..fc1bae5 100644
 +    property var registryList: []
 +
 +    FileView {
-+        path: "(Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/config/shortcuts/shortcut_registry.json""
++        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/config/shortcuts/shortcut_registry.json"
 +        printErrors: false
 +        onLoaded: {
 +            try {

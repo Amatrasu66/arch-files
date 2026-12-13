@@ -27,3 +27,9 @@ node_modules/
 *.swp
 *.swo
 *~
+
+# Local-only: unlicensed third-party wallpapers and blank nested-session captures
+assets/wallpapers/cat-street.jpg
+assets/wallpapers/laundry.jpg
+assets/wallpapers/sushi.jpg
+docs/screenshots/
