@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch wallpaper folder for new images
+
+[Path]
+PathChanged=%h/Pictures/Wallpapers
+Unit=skwd-prepare-missing.service
+
+[Install]
+WantedBy=default.target

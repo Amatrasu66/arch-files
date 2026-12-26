@@ -1,15 +1,20 @@
 [Default Applications]
+x-scheme-handler/alma=com.yetone.alma.url-handler.desktop
 text/html=brave-browser.desktop
 x-scheme-handler/http=brave-browser.desktop
 x-scheme-handler/https=brave-browser.desktop
 x-scheme-handler/about=brave-browser.desktop
 x-scheme-handler/unknown=brave-browser.desktop
-inode/directory=thunar.desktop
-x-scheme-handler/antigravity=antigravity.desktop
+inode/directory=dev.noctalia.luciole.desktop
+x-scheme-handler/antigravity=antigravity-app.desktop
 text/markdown=nvim.desktop
 x-scheme-handler/opencode=ai.opencode.desktop.desktop
 x-scheme-handler/mailto=helium.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/codex=chatgpt.desktop
+x-scheme-handler/browndust2=browndust2-starter.desktop
 
 [Added Associations]
-x-scheme-handler/antigravity=antigravity.desktop;
+x-scheme-handler/antigravity=antigravity.desktop;antigravity-app.desktop;
 text/markdown=nvim.desktop;
+text/javascript=com.microsoft.VSCode.desktop;

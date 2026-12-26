@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare drawing/studio-vector assets for new wallpapers
+After=skwd-walld.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 20
+ExecStart=%h/.local/bin/skwd-prepare-missing
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=append:%h/.cache/skwd-wall-v2/prepare-missing.log
+StandardError=append:%h/.cache/skwd-wall-v2/prepare-missing.log

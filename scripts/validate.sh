@@ -12,9 +12,19 @@ WARNINGS=0
 
 log_info "=== Validating arch-files Repository Integrity (Portable Checks) ==="
 
-# 1. Shell Syntax Validation (bash -n)
+# 1. Shell Syntax Validation (bash -n, routing python shebangs to py_compile)
 log_info "1. Checking Shell Scripts Syntax..."
 while IFS= read -r sh_file; do
+    first_line=$(head -n 1 "$sh_file" 2>/dev/null || true)
+    if [[ "$first_line" == *python* ]]; then
+        if python3 -m py_compile "$sh_file" >/dev/null 2>&1; then
+            log_success "Python syntax valid: ${sh_file#$REPO_ROOT/}"
+        else
+            log_error "Python syntax error: ${sh_file#$REPO_ROOT/}"
+            ERRORS=$((ERRORS + 1))
+        fi
+        continue
+    fi
     if bash -n "$sh_file"; then
         log_success "Shell syntax valid: ${sh_file#$REPO_ROOT/}"
     else
@@ -78,8 +88,11 @@ fi
 # 6. Modesty Custom Additions Verification
 log_info "6. Verifying Modesty Customization Additions..."
 REQUIRED_MODESTY_FILES=(
+    "components/Keycap.qml"
     "modules/island/AiAgentPill.qml"
+    "modules/island/BatteryPill.qml"
     "modules/shortcuts/ShortcutReference.qml"
+    "modules/switcher/WindowSwitcher.qml"
     "scripts/ai-agent-status.py"
     "scripts/sync_shortcuts.py"
     "services/CommandHistory.qml"

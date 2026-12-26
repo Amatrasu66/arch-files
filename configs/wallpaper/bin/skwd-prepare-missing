@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Prepare drawing + studio-vector assets for wallpapers that lack them.
+
+New files dropped into ~/Pictures/Wallpapers get no drawing artifacts unless the
+daemon's own scan queues them, so the drawing / studio-vector transitions fall
+back to a plain fade. This asks the daemon to prepare each missing one (one at a
+time, it is CPU heavy) and then builds the studio-vector cutout assets.
+"""
+import fcntl
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"), "skwd-wall-v2", "wall.sock")
+SV_CACHE = os.path.expanduser("~/.cache/skwd-wall-v2/studio-vector")
+SV_PREP = os.path.expanduser("~/.local/bin/skwd-studio-vector-prep")
+LOCK = os.path.expanduser("~/.cache/skwd-wall-v2/prepare-missing.lock")
+PER_IMAGE_TIMEOUT = 900
+
+
+def rpc(method, params=None, timeout=10):
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(timeout)
+    s.connect(SOCK)
+    s.sendall((json.dumps({"id": 1, "method": method, "params": params or {}}) + "\n").encode())
+    buf = b""
+    try:
+        while True:
+            d = s.recv(65536)
+            if not d:
+                return None
+            buf += d
+            *lines, buf = buf.split(b"\n")
+            for line in lines:
+                j = json.loads(line)
+                if j.get("id") == 1:
+                    return j.get("result", j)
+    finally:
+        s.close()
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def main():
+    os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+    lockf = open(LOCK, "w")
+    try:
+        fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        log("another run is active, exiting")
+        return
+
+    walls = [w for w in (rpc("wall.list", timeout=30) or {}).get("wallpapers", [])
+             if w.get("type") == "static" and os.path.exists(w.get("path", ""))]
+    # Smallest first so most wallpapers become usable quickly.
+    walls.sort(key=lambda w: (w.get("width") or 0) * (w.get("height") or 0))
+    log(f"{len(walls)} static wallpapers")
+
+    for w in walls:
+        key, path = w["key"], w["path"]
+        st = rpc("drawing.status", {"key": key}) or {}
+        if not st.get("prepared"):
+            log("drawing.prepare", key)
+            rpc("drawing.prepare", {"key": key})
+            t0 = time.time()
+            while time.time() - t0 < PER_IMAGE_TIMEOUT:
+                time.sleep(5)
+                st = rpc("drawing.status", {"key": key}) or {}
+                if st.get("prepared") or st.get("phase") in ("error", "failed"):
+                    break
+            log("  ->", "ok" if st.get("prepared") else f"not prepared ({st.get('phase')})", f"{time.time() - t0:.0f}s")
+        stem = os.path.splitext(os.path.basename(path))[0]
+        if not os.path.exists(os.path.join(SV_CACHE, stem, "meta.json")) and os.path.exists(SV_PREP):
+            r = subprocess.run(["nice", "-n", "10", SV_PREP, path], capture_output=True, text=True)
+            log("  studio-vector", stem, "ok" if r.returncode == 0 else r.stderr.strip()[-200:])
+    log("done")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -72,3 +72,6 @@ fi
 
 # opencode
 export PATH=$HOME/.opencode/bin:$PATH
+
+# User-local binaries (Hermes Agent, custom scripts, CLI tools)
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac

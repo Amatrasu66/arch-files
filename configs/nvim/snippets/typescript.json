@@ -1,0 +1,37 @@
+{
+  "Next.js App Router Route Handler (GET)": {
+    "prefix": "nroute",
+    "body": [
+      "import { NextResponse, type NextRequest } from \"next/server\";",
+      "",
+      "export async function GET(request: NextRequest) {",
+      "  try {",
+      "    $0",
+      "    return NextResponse.json({ message: \"${1:Success}\" });",
+      "  } catch (error) {",
+      "    return NextResponse.json(",
+      "      { error: error instanceof Error ? error.message : \"${2:Internal Server Error}\" },",
+      "      { status: 500 }",
+      "    );",
+      "  }",
+      "}"
+    ],
+    "description": "Next.js App Router API GET handler"
+  },
+  "TypeScript Interface": {
+    "prefix": "int",
+    "body": [
+      "export interface ${1:InterfaceName} {",
+      "  ${2:id}: ${3:string};$0",
+      "}"
+    ],
+    "description": "TypeScript interface declaration"
+  },
+  "TypeScript Type Alias": {
+    "prefix": "typ",
+    "body": [
+      "export type ${1:TypeName} = ${2:string};$0"
+    ],
+    "description": "TypeScript type alias"
+  }
+}

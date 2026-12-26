@@ -1752,10 +1752,23 @@ index d4931c8..82aa883 100644
              if(root.focusObserved)return;
              try {
 diff --git a/modules/island/BluetoothMenu.qml b/modules/island/BluetoothMenu.qml
-index e0cde0f..115c2b2 100644
+index e0cde0f..8deb3bc 100644
 --- a/modules/island/BluetoothMenu.qml
 +++ b/modules/island/BluetoothMenu.qml
-@@ -22,8 +22,8 @@ FocusScope {
+@@ -11,7 +11,11 @@ FocusScope {
+     objectName: "bluetoothPanel"
+     property var selected: null
+     property bool confirmForget: false
+-    readonly property var groupedDevices: Radio.devices.filter(d=>Radio.enabled||d.paired||d.connected).map(d=>({device:d,group:d.connected?"Connected":d.paired?"Saved":"Nearby"}))
++    function isMacOnly(name): bool {
++        const s = String(name || "").trim();
++        return s.length === 0 || /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(s);
++    }
++    readonly property var groupedDevices: Radio.devices.filter(d => (Radio.enabled || d.paired || d.connected) && (d.connected || d.paired || !isMacOnly(d.name))).map(d => ({device:d, group:d.connected ? "Connected" : d.paired ? "Saved" : "Nearby"}))
+     Component.onCompleted: if(Radio.enabled)Radio.startScan()
+     function deviceIcon(device): string { const icon = device.icon || ""; return icon.includes("head") ? "headphones" : icon.includes("audio") ? "speaker" : icon.includes("mouse") ? "mouse" : icon.includes("keyboard") ? "keyboard" : icon.includes("phone") ? "smartphone" : "bluetooth"; }
+     Connections { target: Radio; function onPromptChanged() { pin.clear(); if (["pin", "passkey"].includes(Radio.prompt)) pin.forceActiveFocus(); } }
+@@ -22,8 +26,8 @@ FocusScope {
              Toggle { text:"Bluetooth";checked:Radio.enabled;enabled:Radio.available&&!Radio.blocked&&!SystemInfo.busy&&!Radio.busy;onToggled:SystemInfo.action("bluetooth",String(checked)) }
          }
          RowLayout { Layout.fillWidth: true
@@ -1766,7 +1779,7 @@ index e0cde0f..115c2b2 100644
          }
          ListView {
              id: list; Layout.fillWidth: true; Layout.fillHeight: true;Layout.minimumHeight:0;implicitHeight:Math.max(112,contentHeight);clip: true; spacing: 8; model: root.groupedDevices
-@@ -52,12 +52,12 @@ FocusScope {
+@@ -52,12 +56,12 @@ FocusScope {
                  }
                  Column { x: 43; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; spacing: 3
                      PanelText { width: parent.width; text: row.device.name; font.pixelSize: 13; font.weight: Font.Medium }
@@ -1781,7 +1794,7 @@ index e0cde0f..115c2b2 100644
                      onActiveFocusChanged:if(activeFocus)list.positionViewAtIndex(row.index,ListView.Contain)
                      Keys.onReturnPressed:clicked()
                      Keys.onEnterPressed:clicked()
-@@ -85,7 +85,19 @@ FocusScope {
+@@ -85,7 +89,19 @@ FocusScope {
                  ActionButton { visible: Radio.prompt.length > 0 && Radio.prompt !== "display"; primary: true; text: Radio.prompt === "confirm" ? "Matches" : "Pair"; onClicked: { Radio.respond(true, pin.text); pin.clear(); } }
              }
          }
@@ -1802,22 +1815,139 @@ index e0cde0f..115c2b2 100644
      }
      implicitHeight:body.implicitHeight
      Component.onDestruction: pin.clear()
+diff --git a/modules/island/CalendarMenu.qml b/modules/island/CalendarMenu.qml
+index 3882791..91352ec 100644
+--- a/modules/island/CalendarMenu.qml
++++ b/modules/island/CalendarMenu.qml
+@@ -54,7 +54,7 @@ FocusScope {
+         opacity:root.editing?0:1;visible:opacity>0;enabled:!root.editing
+         Behavior on opacity {NumberAnimation {duration:Tokens.animFast}}
+         RowLayout {Layout.fillWidth:true;Layout.minimumHeight:28;Layout.preferredHeight:28;Layout.maximumHeight:28;spacing:4
+-            IconButton {icon:"chevron_left";label:root.mode==="days"?"Previous month":"Previous years";size:12;background:Theme.surfaceSolid;onClicked:root.step(-1)}
++            IconButton {icon:"chevron_left";label:root.mode==="days"?"Previous month":"Previous years";size:12;background:"#0d0d10";onClicked:root.step(-1)}
+             AbstractButton {
+                 id:chooser;Layout.fillWidth:true;Layout.fillHeight:true;padding:0;focusPolicy:Qt.StrongFocus
+                 text:root.mode==="days"?Qt.formatDateTime(root.viewDate,"MMMM yyyy"):root.mode==="months"?String(root.year):root.yearBase+"–"+(root.yearBase+11)
+@@ -68,7 +68,7 @@ FocusScope {
+                 HoverHandler {cursorShape:Qt.PointingHandCursor}
+                 MouseArea {anchors.fill:parent;acceptedButtons:Qt.RightButton;onClicked:root.today()}
+             }
+-            IconButton {icon:"chevron_right";label:root.mode==="days"?"Next month":"Next years";size:12;background:Theme.surfaceSolid;onClicked:root.step(1)}
++            IconButton {icon:"chevron_right";label:root.mode==="days"?"Next month":"Next years";size:12;background:"#0d0d10";onClicked:root.step(1)}
+         }
+         Item {
+             id:calendarBody;Layout.fillWidth:true;Layout.minimumHeight:root.compactHeight-34;Layout.preferredHeight:root.compactHeight-34;Layout.maximumHeight:root.compactHeight-34
+@@ -118,7 +118,7 @@ FocusScope {
+             remove:Transition {NumberAnimation {property:"opacity";to:0;duration:Tokens.animFast}}
+             displaced:Transition {NumberAnimation {properties:"x,y";duration:Tokens.animMedium;easing.type:Easing.OutCubic}}
+             delegate:Rectangle {
+-                id:row;required property var entry;width:agenda.width-4;height:48;radius:12;color:Theme.surfaceSolid
++                id:row;required property var entry;width:agenda.width-4;height:48;radius:12;color:"#0d0d10";border.width:1;border.color:Theme.withAlpha(Theme.text,.08)
+                 IconButton {x:5;anchors.verticalCenter:parent.verticalCenter;icon:row.entry.done?"check_circle":"radio_button_unchecked";label:row.entry.projected?"Future occurrence":row.entry.done?"Mark incomplete":"Mark complete";enabled:!row.entry.projected;size:17;color:row.entry.done?Theme.accent:Theme.subtext;onClicked:Reminders.complete(row.entry.id,!row.entry.done,row.entry.date+"T"+row.entry.time,row.entry.revision)}
+                 Column {x:43;anchors.verticalCenter:parent.verticalCenter;width:parent.width-54;spacing:4
+                     PanelText {width:parent.width;text:row.entry.title;font.pixelSize:12;font.strikeout:row.entry.done;opacity:row.entry.done?.5:1}
+diff --git a/modules/island/ClockViewport.qml b/modules/island/ClockViewport.qml
+index f10b927..11c1e94 100644
+--- a/modules/island/ClockViewport.qml
++++ b/modules/island/ClockViewport.qml
+@@ -16,14 +16,18 @@ Item {
+     TextMetrics {id:privacyClockMeasure;font:clockLabel.font;text:Time.timeStr}
+     TextMetrics {id:clockInkMeasure;font:clockLabel.font;text:clockLabel.text}
+         parent:stage.parent
+-        x:0;y:stage.y+stage.hoverLift
+-        width:parent.width;height:Math.min(stage.height,(Preferences.barHeight+clockLabel.weekOffset)*(1-dockProgress)+stage.height*dockProgress)
++        z:stage.z + 0.5
++        x:stage.x;y:stage.y+stage.hoverLift
++        width:stage.width;height:Math.min(stage.height,(Preferences.barHeight+clockLabel.weekOffset)*(1-dockProgress)+stage.height*dockProgress)
++        opacity:stage.opacity
++        visible:opacity>0.01
+         clip:true
+-        readonly property int privacyGap:Preferences.privacyIndicatorGap
+-        readonly property int privacyPadding:20
+-        readonly property real dockPrivacyMinimumWidth:privacyGap+(clockPrivacy.dotSize+clockPrivacy.width)/2
+-        readonly property real dockPrivacyWidth:Math.max(privacyGap+clockPrivacy.dotSize+Preferences.privacyIndicatorRightPadding,dockPrivacyMinimumWidth)
+-        readonly property real privacyTail:privacyGap+clockPrivacy.dotSize+Preferences.privacyIndicatorRightPadding-(clockViewport.stage.baseRestingWidth-clockViewport.stage.restingLabelWidth)/2
++        readonly property int privacyGap: 9
++        readonly property int privacyRightPad: 14
++        readonly property int privacyPadding: 20
++        readonly property real dockPrivacyMinimumWidth: privacyGap + (clockPrivacy.dotSize + clockPrivacy.width) / 2
++        readonly property real dockPrivacyWidth: Math.max(privacyGap + clockPrivacy.dotSize + privacyRightPad, dockPrivacyMinimumWidth)
++        readonly property real privacyTail: Math.max(0, privacyGap + clockPrivacy.dotSize + privacyRightPad - (clockViewport.stage.baseRestingWidth - clockViewport.stage.restingLabelWidth) / 2)
+         function privacyContains(localX:real):bool {
+             return (stage.privacySpace||dockProgress>0) && !!Audio.indicatorKind && localX>=clockPrivacy.x-stage.x && localX<=clockPrivacy.x-stage.x+clockPrivacy.width;
+         }
+@@ -66,7 +70,8 @@ Item {
+             if (clockViewport.stage.panel === "clock") clockLabel.returningFromWeek = true;
+             else if (clockViewport.stage.panel !== "idle") clockLabel.returningFromWeek = false;
+         } }
+-        x:(parent.width-width)/2
++        readonly property bool privacyActive: clockViewport.dockProgress === 0 && clockViewport.stage.privacySpace && !!Audio.indicatorKind
++        x: (parent.width - width) / 2 - (privacyActive ? (clockViewport.privacyGap + clockPrivacy.dotSize) / 2 : 0)
+         y:(weekOffset-Preferences.barHeight*(clockViewport.welcomeAmount+clockViewport.levelAmount) - (clockViewport.stage.panel === "idle" ? Preferences.barHeight * clockViewport.agentReveal : 0))*(1-clockViewport.dockProgress)
+         width:Math.min(Math.max(0,clockViewport.stage.width-clockViewport.stage.privacyExtension*(1-clockViewport.dockProgress)),clockInkMeasure.advanceWidth+2); height: Preferences.barHeight
+         scale: clockViewport.stage.panel === "idle" ? clockViewport.stage.scale : 1
+@@ -78,18 +83,20 @@ Item {
+         opacity: clockViewport.dockProgress>0 ? 1 : clockViewport.levelRequested||clockViewport.levelAmount>0||clockViewport.welcomeRequested || compactStatus || clockViewport.stage.panel === "clock" || (clockViewport.stage.panel === "idle"&&(clockViewport.stage.height<=Preferences.barHeight*1.1||returningFromWeek)) ? 1 : 0; visible: opacity > 0
+         Behavior on weekOffset { NumberAnimation { duration: clockViewport.stage.expanded ? Tokens.morphDuration : Tokens.collapseDuration; easing.type: Easing.OutCubic } }
+         Behavior on font.pixelSize { NumberAnimation { duration: Tokens.morphDuration; easing.type: Easing.InOutCubic } }
+-        Behavior on opacity { NumberAnimation { duration: Tokens.animFast } }
++        Behavior on opacity { enabled: clockViewport.stage.panel === "idle" || clockViewport.stage.panel === "clock"; NumberAnimation { duration: Tokens.animFast } }
+     }
+     PrivacyIndicator {
+         id:clockPrivacy
+-        x:clockViewport.width/2+clockViewport.presentedLabelWidth/2+clockViewport.privacyGap+(dotSize-width)/2
++        x: (clockViewport.dockProgress === 0 && clockViewport.stage.privacySpace && !!Audio.indicatorKind
++            ? (clockLabel.x + clockLabel.width + clockViewport.privacyGap)
++            : (clockViewport.width/2+clockViewport.presentedLabelWidth/2+clockViewport.privacyGap)) + (dotSize-width)/2
+         y:0;width:22;height:Preferences.barHeight
+         kind:clockViewport.stage.privacySpace||clockViewport.dockProgress>0 ? Audio.indicatorKind : ""
+         label:Audio.captureSummary
+         onClicked:IslandState.toggle("privacy")
+     }
+     ContextPanel {
+-        x:clockViewport.stage.x
++        x:0
+         width:clockViewport.stage.width;height:Preferences.barHeight
+         y:clockViewport.stage.headerInset+Preferences.barHeight*(1-clockViewport.levelAmount)*(1-clockViewport.dockProgress)
+         visible:clockViewport.levelAmount>0
+@@ -97,7 +104,7 @@ Item {
+     }
+     Item {
+         id: helloOverlay
+-        x:clockViewport.stage.x;width:clockViewport.stage.width;height:parent.height
++        x:0;width:clockViewport.stage.width;height:parent.height
+         property real reveal: 0
+         opacity:1-clockViewport.dockProgress;visible:clockViewport.welcomeAmount>0&&opacity>0
+         transform:Translate {y:Preferences.barHeight*(1-clockViewport.welcomeAmount)}
+@@ -112,7 +119,7 @@ Item {
+     TextMetrics {id:agentLabelMetrics;text:AgentWork.providerLabel;font.family:Tokens.font;font.pixelSize:13;font.weight:Font.DemiBold}
+     Item {
+         parent:clockViewport.stage.capsule.contentItem
+-        x:(clockViewport.width-width)/2-clockViewport.stage.x
++        x:(clockViewport.width-width)/2
+         width:clockViewport.presentedLabelWidth;height:Preferences.barHeight;clip:true
+     Row {
+         id:agentLabel
 diff --git a/modules/island/ControlCenter.qml b/modules/island/ControlCenter.qml
-index bbf5b15..7622d03 100644
+index bbf5b15..5274c9b 100644
 --- a/modules/island/ControlCenter.qml
 +++ b/modules/island/ControlCenter.qml
-@@ -85,18 +85,19 @@ Item {
+@@ -85,18 +85,22 @@ Item {
      Flickable {
          id:overview;objectName:"controlOverview"
          y:root.ongoingHeight
 -        width:parent.width;height:Math.max(0,Math.min(root.bodyHeight-root.ongoingHeight,root.detail?root.detailFrame.top-root.ongoingHeight:root.overviewHeight));clip:true
-+        width:parent.width;height:Math.max(0,Math.min(root.bodyHeight-root.ongoingHeight,root.overviewHeight));clip:true
-         contentWidth:root.gridWidth;contentHeight:root.overviewHeight
+-        contentWidth:root.gridWidth;contentHeight:root.overviewHeight
++        width:parent.width;height:Math.max(0,Math.min(root.bodyHeight-root.ongoingHeight-(ControlLayout.footerShown?48:0),gridHeight));clip:true
++        contentWidth:root.gridWidth;contentHeight:gridHeight
          boundsBehavior:Flickable.StopAtBounds
          activeFocusOnTab:!root.modal
          interactive:!root.modal
 +        opacity:root.detail?0:1;visible:opacity>0
++        scale:Tokens.reducedMotion?1:(root.detail?0.98:1)
++        transformOrigin:Item.Center
 +        Behavior on opacity {NumberAnimation {duration:Tokens.animFast;easing.type:Easing.OutCubic}}
++        Behavior on scale {NumberAnimation {duration:Tokens.reducedMotion?0:220;easing.type:Easing.OutQuint}}
          ScrollBar.horizontal:ScrollBar {policy:ScrollBar.AsNeeded}
          ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
          Behavior on height {enabled:!Tokens.reducedMotion;SmoothedAnimation {velocity:-1;duration:Tokens.morphDuration;reversingMode:SmoothedAnimation.Immediate}}
@@ -1829,7 +1959,34 @@ index bbf5b15..7622d03 100644
              Repeater { model:Object.keys(ControlLayout.shapes)
                  Item {
                      id:tile
-@@ -193,50 +194,47 @@ Item {
+@@ -117,6 +121,7 @@ Item {
+                 }
+             }
+         }
++    }
+     Item {
+         id:footer;objectName:"controlFooter";z:11
+         opacity:!root.modal&&ControlLayout.footerShown?1:0
+@@ -125,8 +130,8 @@ Item {
+         readonly property bool showTray:Preferences.footerVisible&&Preferences.footerTray&&Tray.items.length>0
+         readonly property bool showActions:Preferences.footerVisible&&(Preferences.footerSettings||Preferences.footerPerformance)
+         readonly property real dividerWidth:showTray&&showActions?13:0
+-        width:root.gridWidth;height:38
+-        y:root.overviewHeight-height
++        width:root.width;height:38
++        anchors.bottom:parent.bottom
+         Rectangle {width:parent.width;height:1;y:-5;color:Theme.withAlpha(Theme.text,.06)}
+         RowLayout {
+             id:footerButtons;spacing:6;anchors.verticalCenter:parent.verticalCenter
+@@ -169,7 +174,6 @@ Item {
+             anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter
+         }
+     }
+-    }
+     Item {
+         z:1;y:overview.y;width:overview.width;height:overview.height;visible:!root.modal
+         WheelHandler {
+@@ -193,50 +197,52 @@ Item {
      MouseArea {anchors.fill:parent;z:2;enabled:root.modal;visible:enabled;acceptedButtons:Qt.AllButtons;hoverEnabled:true;onWheel:event=>event.accepted=true}
      // All detail routes inhabit one surface. Its bounds follow the outer pill;
      // only the settled inner content is replaced, so cards never stack or snap.
@@ -1897,10 +2054,15 @@ index bbf5b15..7622d03 100644
 +                    onRevealReadyChanged:if(revealReady)revealed=true
 +                    width:detailViewport.width;height:Math.max(0,Math.min(heldHeight,detailViewport.height),["focus","recorder"].includes(modelData)?item?.implicitHeight??0:0)
 +                    opacity:selected&&(revealed||revealReady)?1:0
++                    scale:Tokens.reducedMotion?1:(selected&&(revealed||revealReady)?1:0.985)
++                    transformOrigin:Item.Top
 +                    visible:opacity>0;enabled:selected&&opacity>.7
-+                    transform:Translate {y:4*(1-loader.opacity)}
++                    transform:Translate {y:Tokens.reducedMotion?0:(loader.selected&&(loader.revealed||loader.revealReady)?0:8)
++                        Behavior on y {NumberAnimation {duration:Tokens.reducedMotion?0:(loader.selected?220:120);easing.type:loader.selected?Easing.OutQuint:Easing.OutCubic}}
++                    }
 +                    Behavior on opacity {NumberAnimation {duration:loader.selected?Tokens.animFast:Tokens.reducedMotion?0:Math.round(70/Preferences.motionSpeed);easing.type:Easing.OutCubic}}
-+                    active:selected||opacity>0;asynchronous:true
++                    Behavior on scale {NumberAnimation {duration:Tokens.reducedMotion?0:(loader.selected?220:120);easing.type:loader.selected?Easing.OutQuint:Easing.OutCubic}}
++                    active:selected||opacity>0;asynchronous:false
 +                    source:({performance:"PerformanceMenu.qml",focus:"FocusMenu.qml",recorder:"RecorderMenu.qml",wifi:"WifiMenu.qml",bluetooth:"BluetoothMenu.qml",display:"DisplayMenu.qml",sound:"SoundMenu.qml",notifhistory:"NotifHistory.qml"})[modelData]
 +                    onLoaded:{Qt.callLater(measure);Qt.callLater(settle);}
 +                    Connections {target:loader.item;function onImplicitHeightChanged(){Qt.callLater(loader.measure);}}
@@ -1910,8 +2072,80 @@ index bbf5b15..7622d03 100644
 -        }
      }
  }
+diff --git a/modules/island/ControlTile.qml b/modules/island/ControlTile.qml
+index c31a951..20d98e2 100644
+--- a/modules/island/ControlTile.qml
++++ b/modules/island/ControlTile.qml
+@@ -20,15 +20,15 @@ Rectangle {
+     readonly property bool selected: kind === "focus" ? FocusTimer.active : kind === "recorder" ? Recorder.active : kind === "appearance" ? Theme.light : kind === "awake" ? KeepAwake.active : kind === "wifi" ? Wireless.enabled : kind === "bluetooth" ? Radio.enabled : kind === "peace" ? Notifications.dnd : kind === "nightlight" ? Display.nightLight : false
+     readonly property string subtitle: kind === "notes" ? "Capture a thought" : kind === "focus" ? (FocusTimer.active?FocusTimer.phase==="finished"?"Complete":FocusTimer.timeText:Preferences.focusMinutes+" min") : kind === "recorder" ? (Recorder.active?Recorder.label:"Ready") : kind === "appearance" ? (Theme.light?"Light":"Dark") : kind === "awake"&&KeepAwake.active&&KeepAwake.until ? KeepAwake.remaining+" min left" : kind === "wifi" ? Wireless.connectedName || (Wireless.enabled?"Not connected":"Off") : kind === "bluetooth" ? Radio.devices.filter(d=>d.connected).map(d=>d.name).join(", ") || (Radio.enabled?"On":"Off") : selected?"On":"Off"
+     radius: Math.min(Preferences.controlRadius,width/2,height/2)
+-    color: toggleTile&&selected ? Theme.accent : Theme.surfaceSolid
++    color: toggleTile&&selected ? Theme.accent : "#0d0d10"
+     gradient:Gradient {
+-        GradientStop {position:0;color:Qt.lighter(root.color,root.selected?1.045:1.025)}
++        GradientStop {position:0;color:root.selected?Qt.lighter(root.color,1.045):"#151519"}
+         GradientStop {position:1;color:root.color}
+     }
+     antialiasing:true
+     scale: pressMotion.value
+-    FrameSpring { id:pressMotion;owner:root;targetValue:root.pressed?.975:1;pressFeedback:true;positionTolerance:.0002 }
+-    border.width: 1; border.color: activeFocus ? Theme.accent : Theme.withAlpha(foreground, hover.hovered && usable ? .15 : Tokens.borderAlpha)
++    FrameSpring { id:pressMotion;owner:root;targetValue:root.pressed?.96:1;pressFeedback:true;positionTolerance:.0002 }
++    border.width: 1; border.color: activeFocus ? Theme.accent : Theme.withAlpha(foreground, hover.hovered && usable ? .20 : .10)
+     Behavior on foreground { ColorAnimation { duration: Tokens.animFast } }
+     Behavior on border.color { ColorAnimation { duration: Tokens.animFast } }
+     Behavior on color { ColorAnimation { duration: Tokens.animFast } }
+@@ -139,7 +139,7 @@ Rectangle {
+         anchors.fill:parent; active:root.kind==="media"
+         sourceComponent: Art {
+             anchors.fill:parent;source:Media.artUrl;radius:root.radius
+-            Rectangle { anchors.fill:parent;radius:root.radius;color:Media.artUrl?"#aa141b17":Theme.surfaceSolid }
++            Rectangle { anchors.fill:parent;radius:root.radius;color:Media.artUrl?"#aa000000":"#0d0d10" }
+             PanelText { x:12;y:11;visible:root.width>=100&&root.height>=90;width:parent.width-(root.width < 132 ? 42 : 24);text:Media.title||"Nothing playing";font.pixelSize:12;font.weight:Font.DemiBold;color:Media.artUrl?"#f5ffffff":Theme.text }
+             PanelText { x:12;y:29;visible:root.width>=100&&root.height>=90;width:parent.width-24;text:Media.artist;font.pixelSize:11;color:Media.artUrl?"#bdffffff":Theme.subtext }
+             RepeatButton {anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 3; size: 11; visible: root.width < 132 && root.height>=90; enabled: root.usable && Media.canRepeat}
+diff --git a/modules/island/DockContour.qml b/modules/island/DockContour.qml
+index 67cab7f..d7daa39 100644
+--- a/modules/island/DockContour.qml
++++ b/modules/island/DockContour.qml
+@@ -21,8 +21,8 @@ ShaderEffect {
+     readonly property vector4d shapeC: box(2)
+     readonly property vector3d radii: Qt.vector3d(frames[0].radius,frames[1].radius,frames[2].radius)
+     readonly property vector3d alphas: Qt.vector3d(frames[0].alpha,frames[1].alpha,frames[2].alpha)
+-    readonly property color fillColor: Theme.bgSolid
+-    readonly property color edgeColor: Theme.withAlpha(Theme.text,.055)
++    readonly property color fillColor: "#000000"
++    readonly property color edgeColor: "transparent"
+     readonly property real shadowEnabled: Preferences.shadows?1:0
+     fragmentShader: Qt.resolvedUrl("../../assets/shaders/dock-contour.frag.qsb")
+ }
+diff --git a/modules/island/FocusStatus.qml b/modules/island/FocusStatus.qml
+index e61564e..1ddb493 100644
+--- a/modules/island/FocusStatus.qml
++++ b/modules/island/FocusStatus.qml
+@@ -8,9 +8,9 @@ Item {
+     readonly property real condensedMinimumWidth:21+condensedMeasure.advanceWidth
+     readonly property bool minimal:condensed&&width<condensedMinimumWidth
+     TextMetrics {id:condensedMeasure;text:FocusTimer.phase==="finished"?"Done":FocusTimer.timeText;font.family:Tokens.clockFont;font.pixelSize:12;font.weight:Font.Medium;font.features:({tnum:1})}
+-    Rectangle {anchors.fill:parent;anchors.margins:2;radius:height/2;color:Theme.withAlpha(Theme.accent,.085)}
+-    Icon {x:root.condensed?3:13;anchors.verticalCenter:parent.verticalCenter;size:root.condensed?14:17;icon:FocusTimer.phase==="finished"?"check":"timer";color:Theme.accent}
+-    RollingText {x:root.condensed?19:35;width:Math.max(0,parent.width-(root.condensed?21:71));height:parent.height;visible:!root.minimal;countsDown:true;slideDigits:FocusTimer.phase!=="finished";text:condensedMeasure.text;font.family:Tokens.clockFont;font.pixelSize:root.condensed?condensedMeasure.font.pixelSize:14;font.weight:Font.Medium;font.features:({tnum:1});horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
++    Rectangle {anchors.fill:parent;radius:height/2;color:Theme.withAlpha(Theme.accent,.085)}
++    Icon {x:root.condensed?8:13;anchors.verticalCenter:parent.verticalCenter;size:root.condensed?14:16;icon:FocusTimer.phase==="finished"?"check":"timer";color:Theme.accent}
++    RollingText {x:root.condensed?26:34;width:Math.max(0,parent.width-(root.condensed?34:70));height:parent.height;visible:!root.minimal;countsDown:true;slideDigits:FocusTimer.phase!=="finished";text:condensedMeasure.text;font.family:Tokens.clockFont;font.pixelSize:root.condensed?condensedMeasure.font.pixelSize:14;font.weight:Font.Medium;font.features:({tnum:1});horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
+     Item {
+         id:detail;objectName:"focusDetail"
+         width:root.condensed?parent.width:action.x;height:parent.height;activeFocusOnTab:true
+@@ -21,5 +21,5 @@ Item {
+         Accessible.role:Accessible.Button;Accessible.name:"Focus timer, "+FocusTimer.phase+", "+FocusTimer.timeText+". Open details"
+         Accessible.onPressAction:IslandState.openMenu("focus")
+     }
+-    IconButton {id:action;visible:!root.condensed;objectName:"focusAction";anchors.right:parent.right;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter;icon:FocusTimer.phase==="finished"?"close":FocusTimer.phase==="paused"?"play_arrow":"pause";label:FocusTimer.phase==="finished"?"Dismiss timer":FocusTimer.phase==="paused"?"Resume timer":"Pause timer";size:14;onClicked:FocusTimer.phase==="finished"?FocusTimer.cancel():FocusTimer.pause()}
++    IconButton {id:action;visible:!root.condensed;objectName:"focusAction";anchors.right:parent.right;anchors.rightMargin:6;anchors.verticalCenter:parent.verticalCenter;implicitWidth:26;implicitHeight:26;icon:FocusTimer.phase==="finished"?"close":FocusTimer.phase==="paused"?"play_arrow":"pause";label:FocusTimer.phase==="finished"?"Dismiss timer":FocusTimer.phase==="paused"?"Resume timer":"Pause timer";size:14;onClicked:FocusTimer.phase==="finished"?FocusTimer.cancel():FocusTimer.pause()}
+ }
 diff --git a/modules/island/Island.qml b/modules/island/Island.qml
-index 9dd6da0..e43e599 100644
+index 9dd6da0..8c3303f 100644
 --- a/modules/island/Island.qml
 +++ b/modules/island/Island.qml
 @@ -10,26 +10,127 @@ PanelWindow {
@@ -1927,7 +2161,7 @@ index 9dd6da0..e43e599 100644
 +    property bool pointerInTrigger: false
 +
 +    readonly property bool isPointerActive: pointerInTrigger || IslandState.pointerInside
-+    readonly property bool isInteracting: isPointerActive || IslandState.menuOpen || Tray.open || Context.active || Notifications.popups.length > 0 || IslandDrop.dragging || (AgentWork.active || AgentWork.pulse)
++    readonly property bool isInteracting: isPointerActive || IslandState.menuOpen || Tray.open || Context.active || Notifications.popups.length > 0 || IslandDrop.dragging || Recorder.active || (AgentWork.active || AgentWork.pulse)
 +    readonly property bool shouldBeVisible: visibilityState === "REVEALING" || visibilityState === "VISIBLE" || visibilityState === "HIDE_PENDING"
 +
 +    function reveal(): void {
@@ -2052,7 +2286,7 @@ index 9dd6da0..e43e599 100644
      color: "transparent"
      WlrLayershell.namespace: "modesty-island"
      WlrLayershell.layer: WlrLayer.Overlay
-@@ -47,30 +148,70 @@ PanelWindow {
+@@ -47,30 +148,72 @@ PanelWindow {
          onCleared: if (IslandState.menuOpen) IslandState.dismissCurrent()
      }
  
@@ -2071,7 +2305,7 @@ index 9dd6da0..e43e599 100644
 +        id: hoverTriggerZone
 +        anchors.top: parent.top
 +        anchors.horizontalCenter: parent.horizontalCenter
-+        width: 360
++        width: Math.max(580, (surface.totalRowWidth + 48) * Preferences.uiScale)
 +        height: root.shouldBeVisible ? Math.max(42, Preferences.topMargin + Preferences.barHeight * Preferences.uiScale + 6) : 8
 +
 +        MouseArea {
@@ -2126,7 +2360,9 @@ index 9dd6da0..e43e599 100644
 +        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.mediaStage.visible || !surface.mediaStage.enabled ? null : surface.mediaStage.inputRegion; radius: surface.mediaStage.capsule.radius }
 +        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.controlStage.visible ? null : surface.controlStage.inputRegion; radius: surface.controlStage.capsule.radius }
 +        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.aiAgentPill?.visible ? null : surface.aiAgentPill.inputRegion; radius: surface.aiAgentPill?.capsuleRadius ?? (Preferences.barHeight / 2) }
++        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.batteryPill?.visible ? null : surface.batteryPill.inputRegion; radius: surface.batteryPill?.capsuleRadius ?? (Preferences.barHeight / 2) }
 +        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.trayIcons.visible ? null : surface.trayIcons; radius: Preferences.barHeight / 2 }
++        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible || !surface.floatingCard?.visible ? null : surface.floatingCard.inputRegion; radius: surface.floatingCard?.radius ?? 20 }
 +        Region { item: Tray.open && surface.visible ? surface.trayMenu : null; radius:18 }
 +        Region { item: !root.shouldBeVisible || root.captureActive || !surface.visible ? null : surface.popupInputRegion; radius:12*Preferences.uiScale }
 +        Region { item: root.shouldBeVisible && !IslandState.menuOpen && !root.captureActive ? hoverTriggerZone : null }
@@ -2134,24 +2370,68 @@ index 9dd6da0..e43e599 100644
  
  }
 diff --git a/modules/island/IslandSurface.qml b/modules/island/IslandSurface.qml
-index 26ea5eb..807decf 100644
+index 26ea5eb..9ef03c3 100644
 --- a/modules/island/IslandSurface.qml
 +++ b/modules/island/IslandSurface.qml
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,8 @@
  import QtQuick
++import QtQuick.Effects
 +import Quickshell
  import Quickshell.Hyprland
++import Quickshell.Widgets
  import qs.services
  import qs.theme
-@@ -13,6 +14,7 @@ Item {
+ import qs.components
+@@ -11,9 +14,45 @@ Item {
+     readonly property real dockProgress: Math.max(0,Math.min(1,dockMotion.value))
+     readonly property real dockVelocity: dockMotion.velocity
      FrameSpring {id:dockMotion;owner:root;targetValue:IslandState.restingMode===IslandState.Dock||(root.compactDisclosure&&root.dockBody)?1:0;minimumValue:0;maximumValue:1;positionTolerance:.0002}
-     readonly property real naturalCenterX: (width-center.naturalWidth+center.privacyExtension)/2
-     readonly property real naturalLeftX: naturalCenterX-(left.visible?gap:0)-left.naturalWidth
-+    readonly property real naturalAiX: (left.visible && left.opacity > 0.05 ? (left.x - gap) : (naturalCenterX - (aiAgentPill.visible ? gap : 0))) - aiAgentPill.width
-     readonly property real naturalRightX: naturalCenterX+center.naturalWidth+(right.visible?gap:0)
+-    readonly property real naturalCenterX: (width-center.naturalWidth+center.privacyExtension)/2
+-    readonly property real naturalLeftX: naturalCenterX-(left.visible?gap:0)-left.naturalWidth
+-    readonly property real naturalRightX: naturalCenterX+center.naturalWidth+(right.visible?gap:0)
++    readonly property bool dockModeActive: dockProgress > 0.01
++    readonly property bool stageExpanded: false
++    readonly property bool sidePanelExpanded: aiAgentPill.expanded || batteryPill.expanded
++    readonly property var activeStage: null
++    property var closingStage: null
++    readonly property var soloStage: null
++    readonly property string floatingPanelName: {
++        const p = root.panel;
++        if (["agent", "batteries", "idle", "recording", "focusstatus", "activities", "settings"].includes(p)) return "idle";
++        if (p === "context" && ["workspace", "welcome", "volume", "brightness", "luma"].includes(Context.kind)) return "idle";
++        if (["performance", "wifi", "bluetooth", "display", "sound", "notifhistory", "recorder", "focus"].includes(p)) return "quicksettings";
++        return p;
++    }
++    readonly property bool floatingOpen: !root.dockModeActive && root.floatingPanelName !== "idle"
++    readonly property bool anyExpanded: floatingOpen || sidePanelExpanded
++    // Center the entire visible pill group on screen center with equal gap on every side.
++    readonly property real rowAiWidth: aiAgentPill.visible ? aiAgentPill.width : 0
++    readonly property real rowLeftWidth: left.visible ? left.width : 0
++    readonly property real rowCenterWidth: center.width
++    readonly property real rowRightWidth: right.visible ? right.width : 0
++    readonly property real rowBatteryWidth: batteryPill.visible ? batteryPill.width : 0
++    readonly property real leftSpan: (rowLeftWidth > 0 ? gap + rowLeftWidth : 0) + (rowAiWidth > 0 ? gap + rowAiWidth : 0)
++    readonly property real rightSpan: (rowRightWidth > 0 ? gap + rowRightWidth : 0) + (rowBatteryWidth > 0 ? gap + rowBatteryWidth : 0)
++    readonly property real totalRowWidth: leftSpan + rowCenterWidth + rightSpan
++    readonly property real edgeMargin: 16 / Preferences.uiScale
++    property bool rowLayoutReady: false
++    Component.onCompleted: Qt.callLater(() => root.rowLayoutReady = true)
++    readonly property real naturalRowStartX: Math.max(edgeMargin, (width - totalRowWidth) / 2)
++    property real smoothRowStartX: naturalRowStartX
++    Behavior on smoothRowStartX {
++        enabled: root.rowLayoutReady && !root.dockModeActive && !Tokens.reducedMotion
++        NumberAnimation { duration: 240; easing.type: Easing.OutQuint }
++    }
++    readonly property real naturalCenterX: (root.dockModeActive ? naturalRowStartX : smoothRowStartX) + leftSpan
++    readonly property real naturalLeftX: naturalCenterX - (rowLeftWidth > 0 ? gap + rowLeftWidth : 0)
++    readonly property real naturalAiX: (rowLeftWidth > 0 ? naturalLeftX : naturalCenterX) - (rowAiWidth > 0 ? gap + rowAiWidth : 0)
++    readonly property real naturalRightX: naturalCenterX + rowCenterWidth + (rowRightWidth > 0 ? gap : 0)
++    readonly property real naturalBatteryX: (rowRightWidth > 0 ? naturalRightX + rowRightWidth : naturalCenterX + rowCenterWidth) + (rowBatteryWidth > 0 ? gap : 0)
++    readonly property real rowStartX: rowAiWidth > 0 ? naturalAiX : rowLeftWidth > 0 ? naturalLeftX : naturalCenterX
      readonly property real maximumDockWidth: Math.max(0,width-32/Preferences.uiScale)
      readonly property real dockWidth: Math.max(0,Math.min(maximumDockWidth,dockWidthMotion.value))
-@@ -27,8 +29,8 @@ Item {
+     readonly property real dockHeight: Math.max(0,Math.min(maximumHeight,dockHeightMotion.value))
+@@ -27,8 +66,8 @@ Item {
      readonly property real dockPrivacyNeed: Audio.indicatorKind?(compactDisclosure?Math.max(clockViewport.dockPrivacyMinimumWidth,Math.min(preferredDockPrivacyNeed,halfCapacity-clockViewport.clockTextWidth/2-dockCenterGap-dockEdgePadding-overflowWidth)):preferredDockPrivacyNeed):0
      readonly property real dockClockNeed: clockViewport.clockTextWidth+dockPrivacyNeed
      readonly property real dockClockStart: width/2-clockViewport.clockTextWidth/2
@@ -2162,15 +2442,100 @@ index 26ea5eb..807decf 100644
      readonly property real fullLeftNeed: workspaces.preferredWidth+(dockMediaWanted?fullMediaNeed+(workspaces.preferredWidth>0?dockMediaGap:0):0)
      readonly property real fullRightNeed: (Activities.active?Activities.width:0)+(right.visible?status.dockImplicitWidth+(Activities.active?dockMediaGap:0):0)
      readonly property real halfCapacity: Math.max(0,width/2-16/Preferences.uiScale)
-@@ -88,6 +90,7 @@ Item {
+@@ -57,11 +96,22 @@ Item {
+     readonly property real dockStatusX: dockClockStart+dockClockNeed+dockCenterGap-dockX
+     FrameSpring {id:dockWidthMotion;owner:root;targetValue:Math.min(root.maximumDockWidth,Math.max(root.dockRestWidth,...root.dockPanels.map(s=>s.targetWidth)));minimumValue:0;maximumValue:root.maximumDockWidth;positionTolerance:.02}
+     FrameSpring {id:dockHeightMotion;owner:root;targetValue:Math.min(root.maximumHeight,Preferences.barHeight+Math.max(center.inlineContext?Preferences.barHeight:0,...root.dockPanels.filter(s=>!s.inlineContext).map(s=>s.targetHeight)));minimumValue:Math.min(Preferences.barHeight,root.maximumHeight);maximumValue:root.maximumHeight;positionTolerance:.02}
+-    readonly property real sharedLift: sharedHover.value
+-    FrameSpring {id:sharedHover;owner:root;targetValue:IslandState.pointerInside&&!root.dockBody?Preferences.hoverLift:0;positionTolerance:.01}
++    readonly property real sharedLift: 0
++    readonly property real projLeftWidth: left.wanted ? left.restingWidth : 0
++    readonly property real projRightWidth: (Preferences.showStatus || Activities.active) ? right.restingWidth : 0
++    readonly property real projCenterX: (width - center.restingWidth) / 2
++    readonly property real projLeftX: projCenterX - (projLeftWidth > 0 ? gap + projLeftWidth : 0)
++    readonly property real projRightX: projCenterX + center.restingWidth + (projRightWidth > 0 ? gap : 0)
++    readonly property real projTotalWidth:
++        (aiAgentPill.active ? aiAgentPill.targetWidth + gap : 0)
++        + (projLeftWidth > 0 ? projLeftWidth + gap : 0)
++        + center.restingWidth
++        + (projRightWidth > 0 ? gap + projRightWidth : 0)
++        + (batteryPill.hasDevices ? 66 + gap : 0)
++    readonly property real projStartX: projCenterX - (projLeftWidth > 0 ? gap + projLeftWidth : 0) - (aiAgentPill.active ? gap + aiAgentPill.targetWidth : 0)
+     function project(s,restX,restWidth):var {
+         const p=dockProgress;
+-        const naturalX=s===left?naturalLeftX:s===right?naturalRightX:naturalCenterX;
++        const naturalX=s===left?projLeftX:s===right?projRightX:projCenterX;
+         const naturalWidth=Math.min(s.naturalWidth,s.restingWidth);
+         const origin=naturalX+(s===left?s.naturalWidth-naturalWidth:s===center?(s.naturalWidth-naturalWidth)/2:0);
+         const body=s===left?Math.max(0,Math.min(1,(s.naturalHeight-Preferences.barHeight)/Preferences.barHeight)):0;
+@@ -71,7 +121,7 @@ Item {
+     function projectedX(natural):real {return natural+(dockX-natural)*dockProgress;}
+     readonly property Item clockHitRegion: Item {
+         parent:root
+-        x:root.width/2-clockViewport.clockTextWidth/2-6
++        x:center.x+(center.width-clockViewport.clockTextWidth)/2-6
+         y:center.hoverLift
+         width:Math.max(0,Math.min(clockViewport.clockTextWidth+12,Audio.indicatorKind?clockViewport.clockTextWidth+clockViewport.privacyGap-2:Infinity))
+         height:Preferences.barHeight
+@@ -80,6 +130,8 @@ Item {
+     readonly property bool clockAvailable: dockProgress>0 || center.nearRest
+     DockContour {
+         z:-1;mergeProgress:root.dockProgress
++        visible: root.dockModeActive
++        opacity: root.dockProgress
+         frames:[root.mediaStage,root.clockStage,root.controlStage].map(s=>({x:s.x,y:s.y+s.hoverLift,width:s.width,height:s.height,radius:s.capsule.radius,alpha:s.visible?s.opacity:0}))
+     }
+     readonly property real maximumHeight: Math.max(0,(availableHeight-16)/Preferences.uiScale)
+@@ -88,18 +140,22 @@ Item {
      readonly property alias mediaStage: left
      readonly property alias clockStage: center
      readonly property alias controlStage: right
 +    readonly property alias aiAgentPill: aiAgentPill
++    readonly property alias batteryPill: batteryPill
++    readonly property alias floatingCard: floatingCard
      readonly property alias trayIcons: tray
      readonly property alias trayMenu: trayMenu
-     readonly property Item popupInputRegion: center.popupInputRegion
-@@ -155,7 +158,7 @@ Item {
+-    readonly property Item popupInputRegion: center.popupInputRegion
++    readonly property Item popupInputRegion: floatingCard.visible ? floatingCard.popupInputRegion : center.popupInputRegion
+     readonly property real levelProgress: clockViewport.levelAmount
+     readonly property var levelStatus: ({kind:clockViewport.levelEvent.kind,value:clockViewport.levelEvent.value,progress:clockViewport.levelAmount})
+-    readonly property bool agentPulse: AgentWork.pulse && left.mode !== "agent" && center.panel === "idle" && clockViewport.welcomeAmount === 0
++    // Keep the center clock pill strictly locked to horizontal center; never expand it for agent pulse
++    readonly property bool agentPulse: false
+     // One progress value drives label travel, aperture width and privacy spacing.
+-    property real agentReveal: agentPulse ? 1 : 0
++    property real agentReveal: 0
+     property bool agentApertureActive: false
+     onAgentPulseChanged: if(agentPulse)agentApertureActive=center.panel==="idle"&&!center.resizing
+     onAgentRevealChanged: if(agentReveal===0&&!agentPulse)agentApertureActive=false
+-    readonly property bool agentWidthHeld: center.panel === "idle" && (agentPulse || agentReveal > 0)
++    readonly property bool agentWidthHeld: false
+     Behavior on agentReveal { NumberAnimation { duration:Tokens.reducedMotion?0:Tokens.morphDuration; easing.type:Easing.InOutCubic } }
+     readonly property real targetWidth: (left.visible ? left.targetWidth : 0) + center.targetWidth + right.targetWidth + gap * ((left.visible ? 1 : 0) + (right.visible ? 1 : 0))
+     readonly property real targetHeight: Math.max(left.targetHeight, center.targetHeight, right.targetHeight)
+@@ -109,10 +165,18 @@ Item {
+     readonly property real settledClockRight: settledClockLeft+center.targetWidth
+     readonly property real leftBudget: Math.max(0,settledClockLeft-gap-16/Preferences.uiScale)
+     readonly property real rightBudget: Math.max(0,width-16/Preferences.uiScale-settledClockRight-gap)
+-    readonly property real leftSafetyWidth: Math.max(0,naturalCenterX-gap-16/Preferences.uiScale)
+-    readonly property real rightSafetyWidth: Math.max(0,width-16/Preferences.uiScale-naturalCenterX-center.naturalWidth-gap)
++    readonly property real leftSafetyWidth: leftBudget
++    readonly property real rightSafetyWidth: rightBudget
+     width: availableWidth / Preferences.uiScale
+-    height: Math.max(left.height, center.height, right.height,trayMenu.visible?trayMenu.y+trayMenu.height:Preferences.barHeight+8)
++    height: Math.max(
++        left.height,
++        center.height,
++        right.height,
++        floatingCard.visible ? floatingCard.y + floatingCard.height + 16 : 0,
++        aiAgentPill.expanded ? Preferences.barHeight + 8 + 460 + 16 : 0,
++        batteryPill.expanded ? Preferences.barHeight + 8 + 300 + 16 : 0,
++        trayMenu.visible ? trayMenu.y + trayMenu.height : Preferences.barHeight + 8
++    )
+     function diagnostics(): var {
+         const activityOrigin=activity.mapToItem(root,0,0);
+         return {
+@@ -155,7 +219,7 @@ Item {
          };
      }
      function bounded(value: real): real { return Math.max(0,Math.min(value, root.compactDisclosure?root.maximumDockWidth:(availableWidth - 32) / Preferences.uiScale - 2 * (Preferences.barHeight + gap))); }
@@ -2179,7 +2544,20 @@ index 26ea5eb..807decf 100644
      DropArea {
          id:fileDrop;z:100
          property var offer:({})
-@@ -183,10 +186,7 @@ Item {
+@@ -174,19 +238,18 @@ Item {
+     }
+     Stage {
+         id: left
+-        externalDecoration:true
++        externalDecoration: root.dockModeActive
++        activeHighlight: IslandState.menu === "media"
+         sharedHoverLift:root.sharedLift
+-        maximumWidth: root.compactDisclosure&&expanded?root.maximumDockWidth:root.leftSafetyWidth
++        maximumWidth: root.leftSafetyWidth
+         maximumHeight: root.maximumHeight
++        z: 1
+         x: root.projectedX(root.naturalLeftX)
+         presentation:root.project(left,root.dockMediaX,root.dockMediaWidth)
          stage: "media"
          readonly property bool mediaAvailable: Preferences.showAlbum && (!Preferences.mediaAutoHide || Media.hasSession || sessionGrace.running)
          readonly property bool dockMediaAvailable: Preferences.showAlbum && (Media.hasSession || sessionGrace.running)
@@ -2191,27 +2569,39 @@ index 26ea5eb..807decf 100644
          readonly property bool wanted: IslandState.owner === "media" || mode !== "none"
          // Brief metadata gaps between tracks/players should not blink the pill.
          property bool hadSession: Media.hasSession
-@@ -198,7 +198,7 @@ Item {
+@@ -198,36 +261,29 @@ Item {
                  else if(left.hadSession)sessionGrace.restart();
              }
          }
 -        opacity: expanded||contentVisible ? 1 : wanted ? (mode==="media"&&((!dockMediaAvailable&&!agentAvailable)||!root.dockMediaFits)?1-root.dockProgress:1) : 0
-+        opacity: expanded||contentVisible ? 1 : wanted ? (mode==="media"&&(!dockMediaAvailable||!root.dockMediaFits)?1-root.dockProgress:1) : 0
-         visible: wanted || opacity > 0
-         enabled: wanted
-         Behavior on opacity { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 180; easing.type: Easing.InOutCubic } }
-@@ -206,24 +206,14 @@ Item {
-         readonly property real textBudget: Math.max(0, Math.min(440, root.naturalCenterX - root.gap - 16))
+-        visible: wanted || opacity > 0
+-        enabled: wanted
+-        Behavior on opacity { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 180; easing.type: Easing.InOutCubic } }
+-        panel: IslandState.owner === "media" ? root.panel : "idle"
+-        readonly property real textBudget: Math.max(0, Math.min(440, root.naturalCenterX - root.gap - 16))
++        opacity: wanted ? (mode==="media"&&(!dockMediaAvailable||!root.dockMediaFits)?1-root.dockProgress:1) : 0
++        visible: wanted && opacity > 0.01
++        enabled: wanted && opacity > 0.01
++        Behavior on opacity { enabled: !Tokens.reducedMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
++        scale: Tokens.reducedMotion ? 1.0 : (wanted ? 1.0 : 0.96)
++        Behavior on scale { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 200; easing.type: Easing.OutQuint } }
++        panel: "idle"
          readonly property bool titleRevealed:!LiveMedia.compactTitle||(IslandState.pointerInside&&IslandState.hoverStage==="media")
-         TextMetrics {id: lyricMeasure; text: LiveMedia.lyric || Media.title; font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Medium}
+-        TextMetrics {id: lyricMeasure; text: LiveMedia.lyric || Media.title; font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Medium}
 -        TextMetrics {id: agentMeasure; text:left.agentText; font.family:Tokens.font; font.pixelSize:12; font.weight:Font.DemiBold}
-         readonly property real mediaRestingWidth: LiveMedia.expanded ? Math.min(textBudget, Preferences.barHeight + 24 + (Preferences.mediaVisualizer ? 38 : 0) + (Preferences.mediaLyrics && titleRevealed ? Math.max(140, lyricMeasure.advanceWidth + 8) : 0)) : Preferences.barHeight
+-        readonly property real mediaRestingWidth: LiveMedia.expanded ? Math.min(textBudget, Preferences.barHeight + 24 + (Preferences.mediaVisualizer ? 38 : 0) + (Preferences.mediaLyrics && titleRevealed ? Math.max(140, lyricMeasure.advanceWidth + 8) : 0)) : Preferences.barHeight
 -        restingWidth: mode === "media" ? mediaRestingWidth : mode === "agent" ? Math.min(195,agentMeasure.advanceWidth+43) : Preferences.barHeight
 -        // Preserve the circle's geometry while fading; collapsing its width
 -        // would squeeze the artwork during the next appearance.
+-        targetWidth: Math.min(root.compactDisclosure&&expanded?root.maximumDockWidth:root.leftBudget,expanded ? IslandState.sizes[panel][0] : restingWidth)
+-        targetHeight: expanded ? Math.min(root.maximumHeight,IslandState.sizes[panel][1]) : Preferences.barHeight
++        // Cap resting width cleanly so long titles marquee inside without shoving the whole island off-center
++        readonly property real mediaRestingWidth: LiveMedia.expanded
++            ? (Preferences.mediaLyrics && titleRevealed ? 216 : (Preferences.barHeight + (Preferences.mediaVisualizer ? 45 : 0)))
++            : Preferences.barHeight
 +        restingWidth: mediaRestingWidth
-         targetWidth: Math.min(root.compactDisclosure&&expanded?root.maximumDockWidth:root.leftBudget,expanded ? IslandState.sizes[panel][0] : restingWidth)
-         targetHeight: expanded ? Math.min(root.maximumHeight,IslandState.sizes[panel][1]) : Preferences.barHeight
++        targetWidth: Math.min(root.leftBudget, restingWidth)
++        targetHeight: Preferences.barHeight
          Art {anchors.right:parent.right;anchors.rightMargin:(Math.min(Preferences.barHeight,parent.width)-23)/2;anchors.verticalCenter:parent.verticalCenter;width:23;height:23;source:Media.artUrl;radius:width/2;compact:true;opacity:left.dockMediaAvailable&&root.dockMediaFits?1:1-root.dockProgress;visible:left.mode==="media"}
 -        Item {
 -            x: 6; anchors.verticalCenter: parent.verticalCenter; width: 23; height: 23
@@ -2220,14 +2610,20 @@ index 26ea5eb..807decf 100644
 -            AgentGlyph { anchors.centerIn: parent; kind: AgentWork.needsAttention ? "waiting" : AgentWork.kind }
 -        }
 -        RollingText { x:32; width:parent.width-40; height:parent.height; visible:left.mode==="agent"; text:left.agentText; font.pixelSize:12; font.weight:Font.DemiBold; horizontalAlignment:Text.AlignLeft;verticalAlignment:Text.AlignVCenter }
-         Item {x:12;width:parent.width-Preferences.barHeight-20;height:parent.height;clip:true;opacity:1-root.dockProgress;visible:left.mode==="media"&&LiveMedia.expanded
+-        Item {x:12;width:parent.width-Preferences.barHeight-20;height:parent.height;clip:true;opacity:1-root.dockProgress;visible:left.mode==="media"&&LiveMedia.expanded
++        Item {x:13;width:Math.max(0,parent.width-Preferences.barHeight-16);height:parent.height;clip:true;opacity:1-root.dockProgress;visible:left.mode==="media"&&LiveMedia.expanded
              Row {id:levels;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;spacing:2;visible:Preferences.mediaVisualizer
 -                Repeater {model:6;Rectangle {required property int index;width:3;height:Math.max(3,LiveMedia.bars[index]*18);radius:1.5;anchors.verticalCenter:parent.verticalCenter;color:Theme.accent;Behavior on height {NumberAnimation {duration:65;easing.type:Easing.OutQuad}}}}
 +                Repeater {model:6;Rectangle {required property int index;width:3;height:Media.playing?Math.max(3,Math.min(18,3+Math.pow(LiveMedia.bars[index]||0,0.7)*15)):3;radius:1.5;anchors.verticalCenter:parent.verticalCenter;color:Theme.accent;Behavior on height {NumberAnimation {duration:65;easing.type:Easing.OutQuad}}}}
                  height:20
              }
              RollingText {
-@@ -237,10 +227,15 @@ Item {
+-                anchors.left: parent.left; anchors.leftMargin: levels.visible ? 38 : 0
++                anchors.left: parent.left; anchors.leftMargin: levels.visible ? 36 : 0
+                 anchors.right: parent.right; height: parent.height
+                 visible: Preferences.mediaLyrics && opacity>0; opacity:left.titleRevealed?1:0; Behavior on opacity {NumberAnimation {duration:Tokens.animFast;easing.type:Easing.OutCubic}} marquee: true
+                 readingTime: LiveMedia.lineRemaining
+@@ -237,13 +293,29 @@ Item {
              }
          }
          onActivated: localX => {
@@ -2241,10 +2637,247 @@ index 26ea5eb..807decf 100644
 +        x: root.projectedX(root.naturalAiX)
 +        y: 0
 +        z: expanded ? 150 : 1
++        opacity: active || expanded ? 1 : 0
++        enabled: true
++    }
++    BatteryPill {
++        id: batteryPill
++        x: root.projectedX(root.naturalBatteryX)
++        y: 0
++        z: expanded ? 150 : 1
++        opacity: hasDevices || expanded ? 1 : 0
++        enabled: true
 +    }
      Stage {
          id: center
-         externalDecoration:true
+-        externalDecoration:true
++        externalDecoration: root.dockModeActive
++        activeHighlight: ["clock", "calendar", "privacy", "notes", "launcher", "themes", "wallpapers", "power", "authentication", "unlockcheck", "files"].includes(IslandState.menu)
+         sharedHoverLift:root.sharedLift
+         maximumWidth: root.bounded(Infinity)
+         maximumHeight: root.maximumHeight
+@@ -256,15 +328,18 @@ Item {
+         onPanelChanged:if(panel!=="idle")root.agentApertureActive=false
+         // Follow the animated width so only the right edge grows for privacy.
+         readonly property real privacyExtension: panel === "idle" ? Math.max(Math.min(0,clockViewport.privacyTail),Math.min(Math.max(0,clockViewport.privacyTail),naturalWidth-baseRestingWidth)) : 0
++        z: 1
+         x: root.projectedX(root.naturalCenterX)
++        opacity: 1
++        visible: true
++        enabled: true
+         presentation:root.project(center,root.width/2-root.dockClockWidth/2-root.dockX,root.dockClockWidth)
+         stage: "clock"
+         restingWidth:baseRestingWidth+(privacySpace?clockViewport.privacyTail:0)
+-        panel: IslandState.owner === "clock" ? root.panel : "idle"
++        panel: (root.panel === "context" && ["workspace", "welcome", "volume", "brightness", "luma"].includes(Context.kind)) ? "context" : "idle"
+         inlineContext:clockViewport.levelRequested||clockViewport.levelAmount>0
+         targetWidth: root.bounded(clockViewport.welcomeRequested||clockViewport.welcomeAmount>0?clockViewport.welcomeWidth:panel==="idle"?restingWidth:root.agentWidthHeld?AgentWork.width:(IslandState.sizes[panel]?.[0] ?? Preferences.collapsedWidth))
+-        targetHeight: Math.min(root.maximumHeight,IslandState.sizes[panel]?.[1] ?? Preferences.barHeight)
+-        // One persistent clock survives both directions of the weekly expansion.
++        targetHeight: Preferences.barHeight
+         onActivated: localX => {if (clockViewport.privacyContains(localX)) IslandState.toggle("privacy"); else if (root.agentPulse) AgentWork.focusT3(); else if (Context.active && Context.kind === "luma") CanvasState.show(); else IslandState.toggle("clock");}
+     }
+     ClockViewport {
+@@ -277,22 +352,26 @@ Item {
+     Rectangle {
+         x:center.privacySpace?center.x+10:center.x+center.width-12;y:center.hoverLift+Preferences.barHeight/2-2
+         width:4;height:4;radius:2;color:Theme.yellow
+-        visible:AgentWork.needsAttention&&left.mode!=="agent"&&!root.agentWidthHeld&&center.panel==="idle"
++        visible: false // removed: overlapped clock digits while AiAgentPill already shows status
+     }
+     Stage {
+         id: right
+-        externalDecoration:true
++        externalDecoration: root.dockModeActive
++        activeHighlight: ["quicksettings", "wifi", "bluetooth", "display", "sound", "notifhistory", "recorder", "focus", "performance"].includes(IslandState.menu)
+         sharedHoverLift:root.sharedLift
+-        maximumWidth: root.compactDisclosure&&expanded?root.maximumDockWidth:root.rightSafetyWidth
++        maximumWidth: root.rightSafetyWidth
+         maximumHeight: root.maximumHeight
++        z: 1
+         x: root.projectedX(root.naturalRightX)
+         presentation:root.project(right,root.dockStatusX,root.dockStatusWidth)
+-        stage: "controls"; visible: Preferences.showStatus || IslandState.owner === "controls" || Activities.active
+-        panel: IslandState.owner === "controls" && !["recording","focusstatus"].includes(root.panel) ? (root.panel==="context"?"context":"quicksettings") : "idle"
++        opacity: 1
++        enabled: visible
++        stage: "controls"; visible: Preferences.showStatus || Activities.active
++        panel: "idle"
+         restingWidth: Activities.active ? Activities.width : Preferences.barHeight
+         restingContentInteractive: Activities.active
+-        targetWidth: !visible ? 0 : Math.min(root.compactDisclosure&&expanded?root.maximumDockWidth:root.rightBudget,expanded ? (IslandState.sizes[panel==="quicksettings"?root.panel:panel]?.[0]??Preferences.controlsWidth) : restingWidth)
+-        targetHeight: expanded ? Math.min(root.maximumHeight,IslandState.sizes[panel==="quicksettings"?root.panel:panel][1]) : Preferences.barHeight
++        targetWidth: !(Preferences.showStatus || Activities.active) ? 0 : Math.min(root.rightBudget, restingWidth)
++        targetHeight: Preferences.barHeight
+         ActivityStatus {
+             id:activity;objectName:"compactActivity"
+             width:Math.min(parent.width,Activities.width+(root.dockActivityWidth-Activities.width)*root.dockProgress)
+@@ -305,7 +384,8 @@ Item {
+             id:status;objectName:"systemStatus"
+             x:Activities.active?activity.width+root.dockMediaGap*root.dockProgress:(1-root.dockProgress)*Math.max(0,(parent.width-width)/2)
+             y:(parent.height-height)/2;dockProgress:root.dockProgress
+-            opacity:root.compactDisclosure?1-root.dockProgress:Activities.active?root.dockProgress:1;visible:opacity>0
++            // ActivityStatus renders its own deviceSlot StatusOrb while recording; hide the outer one to prevent duplicates
++            opacity:Activities.active?0:(root.compactDisclosure?1-root.dockProgress:1);visible:opacity>0
+         }
+         onActivated: {
+             if (panel === "context" && Context.kind === "audiooutput") {
+@@ -360,6 +440,155 @@ Item {
+             MouseArea {anchors.fill:parent;acceptedButtons:Qt.LeftButton;cursorShape:Qt.PointingHandCursor;onClicked:modelData.stage.activated(parent.width/2)}
+         }
+     }
++    Item {
++        id: floatingCard
++        readonly property string panelName: root.floatingPanelName
++        readonly property bool open: root.floatingOpen
++        readonly property var panelSources: ({
++            dropcue:"DropCue.qml", files:"FileDropMenu.qml", notes:"NotesMenu.qml",
++            clock:"WeekCard.qml", context:"ContextPanel.qml", toast:"ToastStack.qml",
++            calendar:"CalendarMenu.qml", media:"MediaCard.qml", privacy:"PrivacyMenu.qml",
++            quicksettings:"ControlCenter.qml", themes:"ThemesMenu.qml", wallpapers:"WallpaperMenu.qml",
++            power:"PowerMenu.qml", launcher:"LauncherMenu.qml",
++            authentication:"AuthenticationMenu.qml", unlockcheck:"UnlockCheckMenu.qml"
++        })
++        readonly property string sizeKey: ["quicksettings"].includes(panelName) ? root.panel : panelName
++        readonly property real targetW: {
++            if (panelName === "idle") return heldW;
++            const s = IslandState.sizes[sizeKey] ?? IslandState.sizes[panelName] ?? [360, 200];
++            return Math.min(root.width - 32 / Preferences.uiScale, s[0]);
++        }
++        readonly property real targetH: {
++            if (panelName === "idle") return heldH;
++            const s = IslandState.sizes[sizeKey] ?? IslandState.sizes[panelName] ?? [360, 200];
++            return Math.min(Math.max(80, root.maximumHeight - Preferences.barHeight - 16), s[1]);
++        }
++        property real heldW: 360
++        property real heldH: 200
++        property bool wasOpen: false
++        property bool animateResize: false
++        readonly property real radius: Preferences.expandedRadius
++        readonly property real inset: ["context", "dropcue"].includes(panelName) ? 0 : Preferences.innerPadding
++        readonly property real maximumBodyHeight: Math.max(0, root.maximumHeight - Preferences.barHeight - 16)
++        readonly property real bodyApertureWidth: width
++        readonly property real bodyApertureHeight: height
++        readonly property Item inputRegion: Item {
++            parent: floatingCard
++            x: -4; y: -4
++            width: floatingCard.width + 8
++            height: floatingCard.height + 10
++        }
++        readonly property Item popupInputRegion: {
++            for (let i = 0; i < floatingPanes.count; i++) {
++                const pane = floatingPanes.itemAt(i);
++                if (pane?.selected && pane.enabled && pane.item?.popupInputRegion) return pane.item.popupInputRegion;
++            }
++            return null;
++        }
++        function syncSize(): void {
++            if (!open) {
++                wasOpen = false;
++                animateResize = false;
++                return;
++            }
++            if (!wasOpen) {
++                animateResize = false;
++                heldW = targetW;
++                heldH = targetH;
++                wasOpen = true;
++            } else {
++                animateResize = true;
++                heldW = targetW;
++                heldH = targetH;
++            }
++        }
++        onOpenChanged: syncSize()
++        onPanelNameChanged: if (open) syncSize()
++        onTargetWChanged: if (open) { animateResize = wasOpen; heldW = targetW; }
++        onTargetHChanged: if (open) { animateResize = wasOpen; heldH = targetH; }
++
++        z: 140
++        y: Preferences.barHeight + 8
++        width: heldW
++        height: heldH
++        x: Math.max(16 / Preferences.uiScale, Math.min(root.width - 16 / Preferences.uiScale - width, (root.width - width) / 2))
++        opacity: open ? 1.0 : 0.0
++        scale: open ? 1.0 : 0.96
++        transformOrigin: Item.Top
++        transform: Translate {
++            y: Tokens.reducedMotion ? 0 : (floatingCard.open ? 0 : -10)
++            Behavior on y { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (floatingCard.open ? 240 : (root.sidePanelExpanded ? 60 : 140)); easing.type: floatingCard.open ? Easing.OutQuint : Easing.OutCubic } }
++        }
++        visible: opacity > 0.01
++        enabled: open
++        Behavior on x { enabled: floatingCard.animateResize && !Tokens.reducedMotion; NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
++        Behavior on width { enabled: floatingCard.animateResize && !Tokens.reducedMotion; NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
++        Behavior on height { enabled: floatingCard.animateResize && !Tokens.reducedMotion; NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
++        Behavior on opacity { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (floatingCard.open ? 180 : (root.sidePanelExpanded ? 60 : 130)); easing.type: Easing.OutCubic } }
++        Behavior on scale { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (floatingCard.open ? 240 : 140); easing.type: floatingCard.open ? Easing.OutQuint : Easing.OutCubic } }
++
++        RectangularShadow {
++            anchors.fill: cardShell
++            radius: cardShell.radius
++            blur: 26
++            offset.y: 8
++            color: "#8a000000"
++            visible: Preferences.shadows
++            cached: false
++        }
++        ClippingRectangle {
++            id: cardShell
++            anchors.fill: parent
++            radius: floatingCard.radius
++            color: "#000000"
++            border.width: 1
++            border.color: Theme.withAlpha(Theme.text, 0.14)
++            antialiasing: true
++            contentInsideBorder: false
++
++            Repeater {
++                id: floatingPanes
++                model: ["clock", "context", "dropcue", "files", "notes", "toast", "calendar", "media", "privacy", "quicksettings", "themes", "wallpapers", "power", "launcher", "authentication", "unlockcheck"]
++                delegate: Loader {
++                    id: pane
++                    required property string modelData
++                    readonly property bool selected: floatingCard.open && floatingCard.panelName === modelData
++                    readonly property real inset: ["context", "dropcue"].includes(modelData) ? 0 : Preferences.innerPadding
++                    readonly property real maximumBodyHeight: floatingCard.maximumBodyHeight
++                    readonly property real bodyApertureWidth: floatingCard.width
++                    readonly property real bodyApertureHeight: floatingCard.height
++                    readonly property real viewportHeight: Math.max(0, floatingCard.height - inset * 2)
++                    x: inset
++                    y: inset
++                    width: Math.max(0, floatingCard.width - inset * 2)
++                    height: Math.max(0, floatingCard.height - inset * 2)
++                    source: floatingCard.panelSources[modelData]
++                    active: selected || opacity > 0.01 || ["clock", "launcher", "quicksettings"].includes(modelData)
++                    asynchronous: !["launcher", "wallpapers", "dropcue", "files", "clock", "calendar", "media"].includes(modelData)
++                    opacity: selected && status === Loader.Ready ? 1 : 0
++                    scale: Tokens.reducedMotion ? 1.0 : (selected && status === Loader.Ready ? 1.0 : 0.98)
++                    transformOrigin: Item.Top
++                    transform: Translate {
++                        y: Tokens.reducedMotion ? 0 : (pane.selected && pane.status === Loader.Ready ? 0 : 8)
++                        Behavior on y { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (pane.selected ? 220 : 110); easing.type: pane.selected ? Easing.OutQuint : Easing.OutCubic } }
++                    }
++                    visible: opacity > 0.01 || (selected && modelData === "launcher")
++                    enabled: selected && (modelData === "launcher" || opacity > 0.5)
++                    z: selected ? 2 : 1
++                    Behavior on opacity { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (pane.selected ? 180 : 90); easing.type: Easing.OutCubic } }
++                    Behavior on scale { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (pane.selected ? 220 : 110); easing.type: pane.selected ? Easing.OutQuint : Easing.OutCubic } }
++                    onSelectedChanged: {
++                        if (selected && modelData === "launcher" && item) item.beginSearch();
++                        Qt.callLater(focusPane);
++                    }
++                    function focusPane(): void { if (enabled && item && IslandState.menuOpen) item.forceActiveFocus(); }
++                    onEnabledChanged: Qt.callLater(focusPane)
++                    onLoaded: Qt.callLater(focusPane)
++                }
++            }
++        }
++        HoverHandler { blocking: false; onHoveredChanged: IslandState.setHovered(hovered) }
++    }
+     Item {id:tray;visible:false;width:0;height:0;x:right.x+right.width;y:0}
+     TrayMenu {id:trayMenu;x:Math.min(root.width-width-8,tray.x);y:Preferences.barHeight+8}
+     HintBubble {maximumY:root.height+7}
 diff --git a/modules/island/LauncherMenu.qml b/modules/island/LauncherMenu.qml
 index 867797a..381fec9 100644
 --- a/modules/island/LauncherMenu.qml
@@ -2300,46 +2933,514 @@ index 867797a..381fec9 100644
                          }
                          Column {
 diff --git a/modules/island/MediaCard.qml b/modules/island/MediaCard.qml
-index e42f937..f00ef5f 100644
+index e42f937..92dfa83 100644
 --- a/modules/island/MediaCard.qml
 +++ b/modules/island/MediaCard.qml
-@@ -1,5 +1,6 @@
+@@ -1,68 +1,305 @@
  import QtQuick
  import QtQuick.Controls
 +import QtQuick.Layouts
++import Quickshell
  import qs.components
  import qs.services
  import qs.theme
-@@ -36,10 +37,25 @@ Rectangle {
-     Item {
-         width:viewport.contentWidth;height:viewport.contentHeight
-     Art {x:12;y:12;width:88;height:88;source:Media.artUrl;radius:10;visible:!!Media.active}
+-Rectangle {
+-    id:root
+-    readonly property real viewportHeight:Math.min(height,parent?.viewportHeight??height)
+-    radius:Math.max(12,Preferences.expandedRadius-Preferences.innerPadding)
+-    color:"transparent";antialiasing:true
+-    function duration(s:real):string {return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");}
+-    // Artwork clipping is decorative, never an ancestor of the player controls.
+-    Rectangle {id:backdrop;width:parent.width;height:root.viewportHeight;radius:root.radius;color:Theme.surfaceSolid;antialiasing:true}
+-    Art {anchors.fill:backdrop;source:Media.artUrl;radius:root.radius}
+-    Rectangle {anchors.fill:backdrop;color:Media.artUrl?Theme.withAlpha(Theme.surfaceSolid,.93):Theme.surfaceSolid;radius:root.radius}
+-    function revealFocus():void {
+-        const focused=root.Window.window?.activeFocusItem;
+-        let ancestor=focused;
+-        while(ancestor&&ancestor!==viewport.contentItem)ancestor=ancestor.parent;
+-        if(!ancestor)return;
+-        const p=focused.mapToItem(viewport.contentItem,0,0);
+-        if(p.x<viewport.contentX)viewport.contentX=p.x;
+-        else if(p.x+focused.width>viewport.contentX+viewport.width)viewport.contentX=Math.min(p.x,p.x+focused.width-viewport.width);
+-        if(p.y<viewport.contentY)viewport.contentY=p.y;
+-        else if(p.y+focused.height>viewport.contentY+viewport.height)viewport.contentY=Math.min(p.y,p.y+focused.height-viewport.height);
++
++Item {
++    id: root
++    readonly property real viewportHeight: Math.min(height, parent?.viewportHeight ?? height)
++    height: viewportHeight
++
++    function fmtTime(s: real): string {
++        if (!Number.isFinite(s) || s < 0) return "0:00";
++        return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+     }
+-    Connections {target:root.Window.window;function onActiveFocusItemChanged(){Qt.callLater(root.revealFocus);}}
+-    Flickable {
+-        id:viewport;objectName:"mediaViewport";anchors.fill:parent;anchors.bottomMargin:root.height-root.viewportHeight;clip:true
+-        onWidthChanged:Qt.callLater(root.revealFocus)
+-        onHeightChanged:Qt.callLater(root.revealFocus)
+-        contentWidth:Math.max(width,280,playback.width+2*(12+Math.max(elapsed.implicitWidth,total.implicitWidth)+8+repeatButton.width+6));contentHeight:Math.max(height,166)
+-        boundsBehavior:Flickable.StopAtBounds
+-        ScrollBar.horizontal:ScrollBar {policy:ScrollBar.AsNeeded}
+-        ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
+-    Item {
+-        width:viewport.contentWidth;height:viewport.contentHeight
+-    Art {x:12;y:12;width:88;height:88;source:Media.artUrl;radius:10;visible:!!Media.active}
 -    Column {x:114;y:13;width:parent.width-126;spacing:4;visible:!!Media.active
 -        PanelText {width:parent.width;text:Media.title||"Nothing playing";font.pixelSize:15;font.weight:Font.Medium;maximumLineCount:2;wrapMode:Text.Wrap}
 -        PanelText {width:parent.width;visible:!!Media.artist;text:Media.artist;font.pixelSize:12;color:Theme.subtext}
 -        PanelText {width:parent.width;text:Media.active?.trackAlbum||Media.active?.identity||"";font.pixelSize:11;color:Theme.subtext;opacity:.8}
-+    RowLayout {
-+        x:114;y:13;width:parent.width-126;spacing:6;visible:!!Media.active
+-    }
+-    Slider {
+-        id:seek;x:12;y:parent.height-57;width:parent.width-24;height:19;padding:0;hoverEnabled:true
+-        visible:!!Media.active
+-        Binding {target:seek;property:"value";value:Media.progress;when:!seek.pressed;restoreMode:Binding.RestoreNone}
+-        enabled:Media.canSeek;onMoved:Media.seekTo(value*Media.length);Accessible.name:"Playback position"
+-        background:Rectangle {y:(seek.height-height)/2;width:seek.width;height:3;radius:1.5;color:Theme.withAlpha(Theme.text,.16)
+-            Rectangle {width:parent.width*seek.visualPosition;height:3;radius:1.5;color:Theme.accent}
++
++    function toggleMuteNode(nodeId): void {
++        if (nodeId && nodeId > 0) {
++            Quickshell.execDetached(["wpctl", "set-mute", String(nodeId), "toggle"]);
+         }
+-        handle:Rectangle {x:seek.visualPosition*(seek.width-width);y:(seek.height-height)/2;width:8;height:8;radius:4;color:Theme.accent;border.width:seek.activeFocus?2:0;border.color:Theme.text;opacity:seek.hovered||seek.pressed||seek.activeFocus?1:0;Behavior on opacity {NumberAnimation {duration:Tokens.animFast}}}
+     }
+-    PanelText {id:elapsed;visible:!!Media.active;x:12;anchors.verticalCenter:playback.verticalCenter;text:root.duration(seek.pressed?seek.value*Media.length:Media.position);font.pixelSize:11;font.features:({tnum:1});color:Theme.subtext}
+-    PanelText {id:total;visible:!!Media.active;anchors.right:parent.right;anchors.rightMargin:12;anchors.verticalCenter:playback.verticalCenter;text:root.duration(Media.length);font.pixelSize:11;font.features:({tnum:1});color:Theme.subtext}
+-    Column {anchors.centerIn:parent;spacing:10;visible:!Media.active
+-        Icon {anchors.horizontalCenter:parent.horizontalCenter;icon:"music_note";size:28;color:Theme.subtext}
+-        PanelText {text:"No media playing";font.pixelSize:14;color:Theme.subtext}
+-    }
+-    Row {id:playback;visible:!!Media.active;x:(parent.width-width)/2;anchors.bottom:parent.bottom;anchors.bottomMargin:7;spacing:6
+-        IconButton {anchors.verticalCenter:parent.verticalCenter;icon:"skip_previous";label:"Previous track";size:14;enabled:Media.canGoPrevious;onClicked:Media.previous()}
+-        IconButton {icon:Media.playing?"pause":"play_arrow";label:Media.playing?"Pause":"Play";size:18;background:Theme.accent;color:Theme.accentText;enabled:!!Media.active;onClicked:Media.togglePlaying()}
+-        IconButton {anchors.verticalCenter:parent.verticalCenter;icon:"skip_next";label:"Next track";size:14;enabled:Media.canGoNext;onClicked:Media.next()}
++
++    // Empty state
++    Rectangle {
++        anchors.fill: parent
++        radius: Math.max(12, Preferences.expandedRadius - Preferences.innerPadding)
++        color: "#000000"
++        visible: Media.sources.length === 0
++
 +        Column {
-+            Layout.fillWidth:true;spacing:4
-+            PanelText {width:parent.width;text:Media.title||"Nothing playing";font.pixelSize:15;font.weight:Font.Medium;maximumLineCount:2;wrapMode:Text.Wrap}
-+            PanelText {width:parent.width;visible:!!Media.artist;text:Media.artist;font.pixelSize:12;color:Theme.subtext}
-+            PanelText {width:parent.width;text:Media.active?.trackAlbum||Media.active?.identity||"";font.pixelSize:11;color:Theme.subtext;opacity:.8}
++            anchors.centerIn: parent
++            spacing: 10
++            Icon { anchors.horizontalCenter: parent.horizontalCenter; icon: "music_note"; size: 28; color: Theme.subtext }
++            PanelText { text: "No media playing"; font.pixelSize: 14; color: Theme.subtext }
 +        }
-+        Row {
-+            id:mediaVisualizer;Layout.alignment:Qt.AlignTop|Qt.AlignRight;Layout.topMargin:3;spacing:3;height:20;visible:Preferences.mediaVisualizer
+     }
+-    RepeatButton {id:repeatButton;visible:!!Media.active;anchors.left:playback.right;anchors.leftMargin:6;anchors.verticalCenter:playback.verticalCenter;size:14}
++
++    // Single player: keep the full rich card layout
++    Rectangle {
++        id: singleCard
++        anchors.fill: parent
++        visible: Media.sources.length === 1 && Media.sources[0].kind === "mpris"
++        radius: Math.max(12, Preferences.expandedRadius - Preferences.innerPadding)
++        color: "transparent"
++        antialiasing: true
++        readonly property var player: Media.sources.length === 1 ? Media.sources[0].player : null
++        readonly property bool isPlaying: Media.sources.length === 1 ? !!Media.sources[0].isPlaying : false
++
++        Rectangle { id: backdrop; anchors.fill: parent; radius: singleCard.radius; color: "#000000"; antialiasing: true }
++        Art { anchors.fill: backdrop; source: singleCard.player?.trackArtUrl ?? ""; radius: singleCard.radius }
++        Rectangle { anchors.fill: backdrop; color: (singleCard.player?.trackArtUrl ?? "") ? Qt.rgba(0, 0, 0, 0.82) : "#000000"; radius: singleCard.radius }
++
++        Item {
++            anchors.fill: parent
++            Art { x: 12; y: 12; width: 84; height: 84; source: singleCard.player?.trackArtUrl ?? ""; radius: 10 }
++            RowLayout {
++                x: 110; y: 13; width: parent.width - 122; spacing: 6
++                Column {
++                    Layout.fillWidth: true; spacing: 3
++                    PanelText { width: parent.width; text: singleCard.player?.trackTitle || Media.playerLabel(singleCard.player); font.pixelSize: 14; font.weight: Font.Medium; maximumLineCount: 2; wrapMode: Text.Wrap }
++                    PanelText { width: parent.width; visible: !!(singleCard.player?.trackArtist ?? ""); text: singleCard.player?.trackArtist ?? ""; font.pixelSize: 12; color: Theme.subtext }
++                    PanelText { width: parent.width; text: singleCard.player?.trackAlbum || Media.playerLabel(singleCard.player); font.pixelSize: 11; color: Theme.subtext; opacity: 0.8 }
++                }
++            }
++
++            Slider {
++                id: sSeek; x: 12; y: parent.height - 56; width: parent.width - 24; height: 18; padding: 0; hoverEnabled: true
++                readonly property real pLen: singleCard.player?.length ?? 0
++                Binding { target: sSeek; property: "value"; value: Media.progress; when: !sSeek.pressed; restoreMode: Binding.RestoreNone }
++                enabled: !!(singleCard.player?.canSeek) && pLen > 0
++                onMoved: { if (singleCard.player) singleCard.player.position = Math.max(0, Math.min(pLen, value * pLen)); }
++                background: Rectangle { y: (sSeek.height - height) / 2; width: sSeek.width; height: 3; radius: 1.5; color: Theme.withAlpha(Theme.text, 0.16)
++                    Rectangle { width: parent.width * sSeek.visualPosition; height: 3; radius: 1.5; color: Theme.accent }
++                }
++                handle: Rectangle { x: sSeek.visualPosition * (sSeek.width - width); y: (sSeek.height - height) / 2; width: 8; height: 8; radius: 4; color: Theme.accent; opacity: sSeek.hovered || sSeek.pressed ? 1 : 0 }
++            }
++            PanelText { x: 12; anchors.verticalCenter: sRow.verticalCenter; text: root.fmtTime(sSeek.pressed ? sSeek.value * (singleCard.player?.length ?? 0) : Media.position); font.pixelSize: 11; font.features: ({tnum:1}); color: Theme.subtext }
++            PanelText { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: sRow.verticalCenter; text: root.fmtTime(singleCard.player?.length ?? 0); font.pixelSize: 11; font.features: ({tnum:1}); color: Theme.subtext }
++            Row {
++                id: sRow; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; spacing: 6
++                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "skip_previous"; label: "Previous track"; size: 14; enabled: !!(singleCard.player?.canGoPrevious); onClicked: if (singleCard.player) singleCard.player.previous() }
++                IconButton { icon: singleCard.isPlaying ? "pause" : "play_arrow"; label: singleCard.isPlaying ? "Pause" : "Play"; size: 18; background: Theme.accent; color: Theme.accentText; onClicked: if (singleCard.player?.canTogglePlaying) singleCard.player.togglePlaying() }
++                IconButton { anchors.verticalCenter: parent.verticalCenter; icon: "skip_next"; label: "Next track"; size: 14; enabled: !!(singleCard.player?.canGoNext); onClicked: if (singleCard.player) singleCard.player.next() }
++            }
++        }
+     }
++
++    // Multiple players (or single PipeWire-only app): vertical stack of independent player cards
++    Flickable {
++        id: deckFlick
++        anchors.fill: parent
++        visible: Media.sources.length > 1 || (Media.sources.length === 1 && Media.sources[0].kind === "pipewire")
++        contentWidth: width
++        contentHeight: deckCol.implicitHeight
++        clip: true
++        boundsBehavior: Flickable.StopAtBounds
++        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
++
++        Column {
++            id: deckCol
++            width: deckFlick.width
++            spacing: 8
++
 +            Repeater {
-+                model:5
-+                Rectangle {
-+                    required property int index;width:3;radius:1.5;color:Theme.accent;anchors.verticalCenter:parent.verticalCenter
-+                    height:Media.playing?Math.max(3,Math.min(20,3+Math.pow(LiveMedia.bars[index]||0,0.7)*17)):3
-+                    Behavior on height {NumberAnimation {duration:65;easing.type:Easing.OutQuad}}
++                model: Media.sources
++
++                delegate: Rectangle {
++                    id: card
++                    required property var modelData
++                    readonly property bool isMpris: modelData.kind === "mpris" && !!modelData.player
++                    readonly property var p: modelData.player
++                    readonly property bool isPlaying: !!modelData.isPlaying
++                    readonly property real pLen: isMpris ? (p.length ?? 0) : 0
++                    property real livePos: isMpris ? (p.position ?? 0) : 0
++
++                    width: deckCol.width
++                    height: isMpris ? 132 : 66
++                    radius: 14
++                    color: "#0b0b0e"
++                    border.width: 1
++                    border.color: isPlaying ? Theme.withAlpha(Theme.accent, 0.35) : Theme.withAlpha(Theme.text, 0.10)
++                    clip: true
++
++                    Timer {
++                        interval: 500
++                        repeat: true
++                        running: card.isMpris && card.isPlaying && IslandState.state === "media"
++                        onTriggered: { if (card.p) card.livePos = card.p.position ?? 0; }
++                    }
++
++                    Art {
++                        anchors.fill: parent
++                        source: card.isMpris ? (card.p.trackArtUrl ?? "") : ""
++                        radius: card.radius
++                        visible: card.isMpris && !!(card.p.trackArtUrl ?? "")
++                    }
++                    Rectangle {
++                        anchors.fill: parent
++                        radius: card.radius
++                        color: (card.isMpris && !!(card.p.trackArtUrl ?? "")) ? Qt.rgba(0, 0, 0, 0.84) : "#0b0b0e"
++                    }
++
++                    // MPRIS independent player card
++                    Item {
++                        anchors.fill: parent
++                        visible: card.isMpris
++
++                        Art {
++                            x: 10; y: 10; width: 48; height: 48
++                            source: card.isMpris ? (card.p.trackArtUrl ?? "") : ""
++                            radius: 8
++                        }
++
++                        Column {
++                            x: 68; y: 10; width: parent.width - 78; spacing: 2
++                            RowLayout {
++                                width: parent.width; spacing: 6
++                                Rectangle {
++                                    width: 6; height: 6; radius: 3
++                                    color: card.isPlaying ? Theme.green : Theme.subtext
++                                }
++                                PanelText {
++                                    text: card.modelData.label
++                                    font.pixelSize: 10
++                                    font.weight: Font.DemiBold
++                                    color: Theme.accent
++                                }
++                                Item { Layout.fillWidth: true }
++                                PanelText {
++                                    visible: card.pLen > 0
++                                    text: root.fmtTime(card.livePos) + " / " + root.fmtTime(card.pLen)
++                                    font.pixelSize: 10
++                                    font.features: ({tnum:1})
++                                    color: Theme.subtext
++                                }
++                            }
++                            PanelText {
++                                width: parent.width
++                                text: card.isMpris ? (card.p.trackTitle || card.modelData.label) : ""
++                                font.pixelSize: 13
++                                font.weight: Font.Medium
++                                color: Theme.text
++                                elide: Text.ElideRight
++                            }
++                            PanelText {
++                                width: parent.width
++                                visible: card.isMpris && !!(card.p.trackArtist ?? "")
++                                text: card.isMpris ? (card.p.trackArtist ?? "") : ""
++                                font.pixelSize: 11
++                                color: Theme.subtext
++                                elide: Text.ElideRight
++                            }
++                        }
++
++                        // Per-card scrub bar
++                        Slider {
++                            id: cSeek
++                            x: 10; y: 66; width: parent.width - 20; height: 16; padding: 0; hoverEnabled: true
++                            value: card.pLen > 0 ? Math.min(1, card.livePos / card.pLen) : 0
++                            enabled: card.isMpris && !!(card.p.canSeek) && card.pLen > 0
++                            onMoved: {
++                                if (card.p && card.pLen > 0) {
++                                    card.livePos = value * card.pLen;
++                                    card.p.position = card.livePos;
++                                }
++                            }
++                            background: Rectangle {
++                                y: (cSeek.height - height) / 2; width: cSeek.width; height: 3; radius: 1.5
++                                color: Theme.withAlpha(Theme.text, 0.16)
++                                Rectangle { width: parent.width * cSeek.visualPosition; height: 3; radius: 1.5; color: Theme.accent }
++                            }
++                            handle: Rectangle {
++                                x: cSeek.visualPosition * (cSeek.width - width); y: (cSeek.height - height) / 2
++                                width: 8; height: 8; radius: 4; color: Theme.accent
++                                opacity: cSeek.hovered || cSeek.pressed ? 1 : 0
++                            }
++                        }
++
++                        // Independent transport controls: prev, -10s, play/pause, +10s, next
++                        Row {
++                            anchors.horizontalCenter: parent.horizontalCenter
++                            anchors.bottom: parent.bottom
++                            anchors.bottomMargin: 8
++                            spacing: 6
++
++                            IconButton {
++                                anchors.verticalCenter: parent.verticalCenter
++                                icon: "skip_previous"; label: "Previous"; size: 14
++                                enabled: card.isMpris && !!(card.p.canGoPrevious)
++                                onClicked: if (card.p) card.p.previous()
++                            }
++                            IconButton {
++                                anchors.verticalCenter: parent.verticalCenter
++                                icon: "replay_10"; label: "Back 10s"; size: 14
++                                enabled: card.isMpris && !!(card.p.canSeek) && card.pLen > 0
++                                onClicked: if (card.p) { card.livePos = Math.max(0, card.livePos - 10); card.p.position = card.livePos; }
++                            }
++                            IconButton {
++                                icon: card.isPlaying ? "pause" : "play_arrow"
++                                label: card.isPlaying ? "Pause" : "Play"
++                                size: 17
++                                background: Theme.accent
++                                color: Theme.accentText
++                                enabled: card.isMpris && !!(card.p.canTogglePlaying)
++                                onClicked: if (card.p) card.p.togglePlaying()
++                            }
++                            IconButton {
++                                anchors.verticalCenter: parent.verticalCenter
++                                icon: "forward_10"; label: "Forward 10s"; size: 14
++                                enabled: card.isMpris && !!(card.p.canSeek) && card.pLen > 0
++                                onClicked: if (card.p) { card.livePos = Math.min(card.pLen, card.livePos + 10); card.p.position = card.livePos; }
++                            }
++                            IconButton {
++                                anchors.verticalCenter: parent.verticalCenter
++                                icon: "skip_next"; label: "Next"; size: 14
++                                enabled: card.isMpris && !!(card.p.canGoNext)
++                                onClicked: if (card.p) card.p.next()
++                            }
++                        }
++                    }
++
++                    // PipeWire-only app card (e.g. Tunebox): Mute toggle + Focus window
++                    RowLayout {
++                        anchors.fill: parent
++                        anchors.leftMargin: 12
++                        anchors.rightMargin: 10
++                        spacing: 10
++                        visible: !card.isMpris
++
++                        Rectangle {
++                            width: 34; height: 34; radius: 10
++                            color: Theme.withAlpha(Theme.accent, 0.16)
++                            Icon { anchors.centerIn: parent; icon: "graphic_eq"; size: 18; color: Theme.accent }
++                        }
++
++                        Column {
++                            Layout.fillWidth: true; spacing: 2
++                            Row {
++                                spacing: 6
++                                Rectangle { width: 6; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: Theme.green }
++                                PanelText { text: card.modelData.label; font.pixelSize: 13; font.weight: Font.Medium; color: Theme.text }
++                            }
++                            PanelText { text: "Playing audio"; font.pixelSize: 10; color: Theme.subtext }
++                        }
++
++                        IconButton {
++                            icon: "volume_off"
++                            label: "Mute / Unmute"
++                            size: 14
++                            onClicked: root.toggleMuteNode(card.modelData.nodeId)
++                        }
++                        IconButton {
++                            icon: "open_in_new"
++                            label: "Focus window"
++                            size: 14
++                            onClicked: Media.selectSource(card.modelData)
++                        }
++                    }
 +                }
 +            }
 +        }
      }
-     Slider {
-         id:seek;x:12;y:parent.height-57;width:parent.width-24;height:19;padding:0;hoverEnabled:true
+ }
+diff --git a/modules/island/RecorderMenu.qml b/modules/island/RecorderMenu.qml
+index 9aad35e..796637c 100644
+--- a/modules/island/RecorderMenu.qml
++++ b/modules/island/RecorderMenu.qml
+@@ -29,6 +29,5 @@ ColumnLayout {
+         ActionButton {Layout.fillWidth:true;primary:true;text:Recorder.recording?"Stop and save":"Cancel";enabled:Recorder.phase!=="saving";onClicked:Recorder.stop()}
+     }
+     PanelText {Layout.fillWidth:true;visible:Recorder.phase==="error";text:Recorder.status.error||"";font.pixelSize:12;color:Theme.red;wrapMode:Text.Wrap;elide:Text.ElideNone}
+-    Item {Layout.fillHeight:true}
+     ActionButton {Layout.fillWidth:true;text:"Open recordings folder";onClicked:Recorder.openFolder()}
+ }
+diff --git a/modules/island/RecordingStatus.qml b/modules/island/RecordingStatus.qml
+index 932a6b2..64a11ad 100644
+--- a/modules/island/RecordingStatus.qml
++++ b/modules/island/RecordingStatus.qml
+@@ -8,9 +8,9 @@ Item {
+     readonly property real condensedMinimumWidth:22+condensedMeasure.advanceWidth
+     readonly property bool minimal:condensed&&width<condensedMinimumWidth
+     TextMetrics {id:condensedMeasure;text:Recorder.phase==="recording"?Recorder.timeText:Recorder.phase==="paused"?"Paused":Recorder.phase==="saving"?"Saving":Recorder.phase==="countdown"?"In "+Recorder.status.remaining:"Preparing";font.family:Tokens.font;font.pixelSize:11;font.weight:Font.Medium;font.features:({tnum:1})}
+-    Rectangle {anchors.fill:parent;anchors.margins:2;radius:height/2;color:Theme.withAlpha(Theme.red,.085)}
+-    Icon {x:root.condensed?3:8;anchors.verticalCenter:parent.verticalCenter;size:15;icon:"video_camera_front";color:Recorder.phase==="paused"?Theme.yellow:Theme.red}
+-    PanelText {x:root.condensed?20:28;width:Math.max(0,parent.width-(root.condensed?22:62));height:parent.height;visible:!root.minimal;text:root.condensed?condensedMeasure.text:Recorder.label;font.pixelSize:root.condensed?condensedMeasure.font.pixelSize:13;font.weight:Font.Medium;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignHCenter;font.features:({tnum:1})}
++    Rectangle {anchors.fill:parent;radius:height/2;color:Theme.withAlpha(Theme.red,.085)}
++    Icon {x:root.condensed?8:13;anchors.verticalCenter:parent.verticalCenter;size:15;icon:"video_camera_front";color:Recorder.phase==="paused"?Theme.yellow:Theme.red}
++    PanelText {x:root.condensed?26:34;width:Math.max(0,parent.width-(root.condensed?34:70));height:parent.height;visible:!root.minimal;text:root.condensed?condensedMeasure.text:Recorder.label;font.pixelSize:root.condensed?condensedMeasure.font.pixelSize:13;font.weight:Font.Medium;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignHCenter;font.features:({tnum:1})}
+     Item {
+         id:detail;objectName:"recorderDetail"
+         width:root.condensed?parent.width:action.x;height:parent.height;activeFocusOnTab:true
+@@ -21,5 +21,5 @@ Item {
+         Accessible.role:Accessible.Button;Accessible.name:"Recording, "+Recorder.label+". Open details"
+         Accessible.onPressAction:IslandState.openMenu("recorder")
+     }
+-    IconButton {id:action;visible:!root.condensed;objectName:"recorderAction";anchors.right:parent.right;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter;icon:"stop";size:13;color:Theme.red;label:"Stop recording";enabled:Recorder.phase!=="saving";onClicked:Recorder.stop()}
++    IconButton {id:action;visible:!root.condensed;objectName:"recorderAction";anchors.right:parent.right;anchors.rightMargin:6;anchors.verticalCenter:parent.verticalCenter;implicitWidth:26;implicitHeight:26;icon:"stop";size:13;color:Theme.red;label:"Stop recording";enabled:Recorder.phase!=="saving";onClicked:Recorder.stop()}
+ }
+diff --git a/modules/island/Stage.qml b/modules/island/Stage.qml
+index 35ba4a6..5e0e6eb 100644
+--- a/modules/island/Stage.qml
++++ b/modules/island/Stage.qml
+@@ -9,6 +9,7 @@ Item {
+     property real restingWidth:stage==="clock"?Preferences.collapsedWidth+(Preferences.showSeconds?20:0):Preferences.barHeight
+     property var presentation: null
+     property bool externalDecoration: false
++    property bool activeHighlight: false
+     property bool restingContentInteractive: false
+     readonly property real dockProgress: presentation?.progress ?? 0
+     readonly property real headerInset: presentation?.header ?? 0
+@@ -58,11 +59,12 @@ Item {
+         }
+         return false;
+     }
+-    scale: 1
+-    property real sharedHoverLift:0
+-    property real hoverLift: presentation?naturalHoverLift+(sharedHoverLift-naturalHoverLift)*dockProgress:hoverMotion.value
+-    readonly property real naturalHoverLift: hoverMotion.value
+-    FrameSpring {id:hoverMotion;owner:root;targetValue:root.restingHovered?Preferences.hoverLift:0;positionTolerance:.01}
++    scale: Tokens.reducedMotion ? 1.0 : (pillArea.pressed && !root.expanded && root.nearRest ? 0.96 : 1.0)
++    Behavior on scale { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 140; easing.type: Easing.OutCubic } }
++    property real sharedHoverLift: 0
++    // Keep all pills on one exact horizontal baseline when hovered.
++    property real hoverLift: 0
++    readonly property real naturalHoverLift: 0
+     function diagnostics(): var {
+         const entries=[];for(let i=0;i<contentPanes.count;i++){const p=contentPanes.itemAt(i);entries.push({name:p.modelData,selected:p.selected,opacity:p.opacity,enabled:p.enabled,loaded:!!p.item,status:p.status,width:p.width,height:p.height,input:p.item?.diagnostics?p.item.diagnostics():null});}
+         return {name:stage,panel,x,y,width,height,targetWidth,targetHeight,radius:capsule.radius,visible,scale,hoverLift,restingHovered,restWidth:rest.width,restHeight:rest.height,restOpacity:rest.opacity,entries};
+@@ -95,18 +97,16 @@ Item {
+         target:Tokens
+         function onReducedMotionChanged(){if(Tokens.reducedMotion)root.apertureWidth=root.targetWidth;}
+     }
+-    RectangularShadow { anchors.fill: outline; radius: outline.radius; blur: root.expanded ? 24 : root.restingHovered ? 16 : 10; offset.y: root.expanded ? 7 : root.restingHovered ? 6 : 3; color: "#65000000"; visible: Preferences.shadows && !root.externalDecoration; cached: false
+-        Behavior on blur { NumberAnimation { duration: Tokens.animMedium } }
+-        Behavior on offset.y { NumberAnimation { duration: Tokens.animMedium } }
+-    }
++    RectangularShadow { anchors.fill: outline; radius: outline.radius; blur: 12; offset.y: 3; color: "#75000000"; visible: Preferences.shadows && !root.externalDecoration; cached: false }
+     Rectangle {
+         id: outline
+         visible: !root.externalDecoration
+         x: 0; y: root.hoverLift
+         width: root.width; height: root.height
+         radius: capsule.radius
+-        color: Theme.bgSolid; antialiasing:true
+-        border.width: 1; border.pixelAligned:false; border.color:Theme.withAlpha(Theme.text,.055)
++        color: root.activeHighlight ? "#121216" : root.restingHovered ? "#0d0d10" : "#000000"; antialiasing: true
++        border.width: 0
++        Behavior on color { ColorAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
+     }
+     ClippingRectangle {
+         id: capsule
+@@ -123,7 +123,7 @@ Item {
+             clip:root.externalDecoration
+             width:root.presentation?.restWidth??Math.min(root.width,root.restingWidth)
+             height: Preferences.barHeight
+-            x:root.presentation?root.presentation.restSceneX-root.x:root.stage==="media"?parent.width-width:root.stage==="controls"?0:(parent.width-width)/2
++            x:root.presentation && root.dockProgress > 0 ? root.presentation.restSceneX - root.x : root.stage === "media" ? parent.width - width : root.stage === "controls" ? 0 : (parent.width - width) / 2
+             opacity: Math.max(root.dockProgress, !root.expanded && root.height <= Preferences.barHeight * 1.1 ? 1 : 0)
+             visible: opacity > 0; enabled: root.dockProgress>0 || (!root.expanded && root.nearRest)
+             Behavior on opacity { NumberAnimation { duration: Tokens.animFast } }
+@@ -210,6 +210,7 @@ Item {
+     // Keep pointer geometry still while the visible surface settles under it.
+     HoverHandler { id: hover; enabled:root.dockProgress===0; margin: 6; blocking: false; onHoveredChanged: IslandState.hover(root.stage, hovered) }
+     MouseArea {
++        id: pillArea
+         parent: root
+         Component.onCompleted: parent = root
+         x: -6; y: 0; width: root.width + 12; height: root.height + 7
+diff --git a/modules/island/StatusOrb.qml b/modules/island/StatusOrb.qml
+index c6637b2..b00cd6e 100644
+--- a/modules/island/StatusOrb.qml
++++ b/modules/island/StatusOrb.qml
+@@ -31,11 +31,11 @@ Item {
+         preferredRendererType:Shape.CurveRenderer
+         ShapePath {
+             strokeWidth:1.7;strokeColor:Theme.withAlpha(Theme.text,.18);fillColor:"transparent";capStyle:ShapePath.RoundCap
+-            PathAngleArc {centerX:13;centerY:13;radiusX:11.25;radiusY:11.25;startAngle:170;sweepAngle:200}
++            PathAngleArc {centerX:13;centerY:13;radiusX:10.5;radiusY:10.5;startAngle:170;sweepAngle:200}
+         }
+         ShapePath {
+             strokeWidth:1.7;strokeColor:root.levelKnown?root.ringColor:"transparent";fillColor:"transparent";capStyle:ShapePath.RoundCap
+-            PathAngleArc {centerX:13;centerY:13;radiusX:11.25;radiusY:11.25;startAngle:170;sweepAngle:Math.max(0,Math.min(200,200*root.level))}
++            PathAngleArc {centerX:13;centerY:13;radiusX:10.5;radiusY:10.5;startAngle:170;sweepAngle:Math.max(0,Math.min(200,200*root.level))}
+             Behavior on strokeColor {ColorAnimation {duration:Tokens.animMedium}}
+         }
+     }
+@@ -46,8 +46,8 @@ Item {
+             required property int index
+             opacity:1-root.dockProgress
+             width:1.8;height:1.8;radius:.9;antialiasing:true
+-            x:13+11.25*Math.cos(modelData*Math.PI/180)-width/2
+-            y:13+11.25*Math.sin(modelData*Math.PI/180)-height/2
++            x:13+10.5*Math.cos(modelData*Math.PI/180)-width/2
++            y:13+10.5*Math.sin(modelData*Math.PI/180)-height/2
+             color:Theme.withAlpha(Theme.text,index>=4-root.wifiDots?.78:.3)
+             Behavior on color {ColorAnimation {duration:Tokens.animMedium}}
+         }
+@@ -56,7 +56,7 @@ Item {
+         Icon {
+             required property string modelData
+             readonly property bool selected:root.glyph===modelData
+-            icon:modelData;size:modelData==="earbuds"?17:14;x:(26-width)/2;y:(root.height-height)/2
++            icon:modelData;size:modelData==="earbuds"?16:13;x:(26-width)/2;y:(root.height-height)/2-0.5
+             color:Theme.text;opacity:selected?(root.deviceOnly?1:1-root.dockProgress):0;visible:opacity>0
+         }
+     }
 diff --git a/modules/island/ThemesMenu.qml b/modules/island/ThemesMenu.qml
 index 392ed02..636b430 100644
 --- a/modules/island/ThemesMenu.qml
@@ -2353,6 +3454,31 @@ index 392ed02..636b430 100644
      ListModel {id:themeModel}
      function syncThemes(): void {ModelDiff.reconcile(themeModel,names.map(name=>({themeName:name})),"themeName");carousel.currentIndex=Math.max(0,Math.min(carousel.currentIndex,names.length-1));}
      onNamesChanged:Qt.callLater(syncThemes)
+diff --git a/modules/island/TrayMenu.qml b/modules/island/TrayMenu.qml
+index 0353f5e..18c19e9 100644
+--- a/modules/island/TrayMenu.qml
++++ b/modules/island/TrayMenu.qml
+@@ -12,11 +12,16 @@ Rectangle {
+     property real maximumHeight:540
+     height:Math.min(maximumHeight,Math.max(78,activeHeight))
+     property real activeHeight:78
+-    radius:18;color:Theme.surfaceSolid;antialiasing:true;border.width:1;border.color:Theme.withAlpha(Theme.text,.09)
++    radius:18;color:"#000000";antialiasing:true;border.width:1;border.color:Theme.withAlpha(Theme.text,.12)
+     property bool inFooter:false
+-    opacity:Tray.open&&Tray.inFooter===inFooter?1:0;visible:opacity>0;enabled:Tray.open&&Tray.inFooter===inFooter;z:60
+-    Behavior on opacity {NumberAnimation {duration:Tokens.animFast;easing.type:Easing.OutCubic}}
+-    Behavior on height {NumberAnimation {duration:Tokens.animMedium;easing.type:Easing.OutCubic}}
++    readonly property bool shown:Tray.open&&Tray.inFooter===inFooter
++    opacity:shown?1:0;visible:opacity>0;enabled:shown;z:60
++    scale:Tokens.reducedMotion?1:(shown?1:0.96)
++    transformOrigin:Item.Top
++    transform:Translate {y:Tokens.reducedMotion?0:(root.shown?0:-8);Behavior on y {NumberAnimation {duration:Tokens.reducedMotion?0:(root.shown?220:130);easing.type:root.shown?Easing.OutQuint:Easing.OutCubic}}}
++    Behavior on opacity {NumberAnimation {duration:Tokens.reducedMotion?0:(root.shown?170:120);easing.type:Easing.OutCubic}}
++    Behavior on scale {NumberAnimation {duration:Tokens.reducedMotion?0:(root.shown?220:130);easing.type:root.shown?Easing.OutQuint:Easing.OutCubic}}
++    Behavior on height {NumberAnimation {duration:Tokens.reducedMotion?0:220;easing.type:Easing.OutQuint}}
+     HoverHandler {onHoveredChanged:hovered?Tray.enter("menu"):Tray.exit("menu")}
+     Keys.onEscapePressed:Tray.close()
+     Repeater {
 diff --git a/modules/island/WallpaperMenu.qml b/modules/island/WallpaperMenu.qml
 index 3d68021..d46c35a 100644
 --- a/modules/island/WallpaperMenu.qml
@@ -2376,6 +3502,35 @@ index 3d68021..d46c35a 100644
              onCurrentIndexChanged: {
                  if (IslandState.menu === "wallpapers") {
                      const wall = SystemInfo.wallpapers[currentIndex];
+diff --git a/modules/island/WeekCard.qml b/modules/island/WeekCard.qml
+index af6e498..fb1c26d 100644
+--- a/modules/island/WeekCard.qml
++++ b/modules/island/WeekCard.qml
+@@ -4,12 +4,13 @@ import qs.services
+ import qs.theme
+ Item {
+     id:root
+-    readonly property real sidePadding:14
++    readonly property real sidePadding: 4
+     Row {
+         id:week
+         anchors.horizontalCenter:parent.horizontalCenter
++        anchors.verticalCenter:parent.verticalCenter
+         width:Math.max(0,parent.width-root.sidePadding*2)
+-        y:Math.max(30,parent.height-34);spacing:3
++        spacing:4
+         Repeater {
+             model:7
+             Column {
+@@ -18,7 +19,7 @@ Item {
+                 readonly property int distance:Math.abs(index-3)
+                 readonly property date day:new Date(Time.date.getFullYear(),Time.date.getMonth(),Time.date.getDate()+index-3)
+                 width:Math.max(0,(week.width-week.spacing*6)/7);spacing:5
+-                opacity:[1,.76,.48,.25][distance]
++                opacity:[1,.84,.64,.46][distance]
+                 PanelText {
+                     width:parent.width;text:Qt.formatDateTime(dayColumn.day,"ddd").slice(0,1)
+                     horizontalAlignment:Text.AlignHCenter;font.pixelSize:10
 diff --git a/modules/island/WifiMenu.qml b/modules/island/WifiMenu.qml
 index e2c5a93..d3edebc 100644
 --- a/modules/island/WifiMenu.qml
@@ -2473,10 +3628,10 @@ index 9b82c02..58d207a 100644
      NumberAnimation {id: arrivalMotion; target: root; property: "arrival"; to: 1; duration: root.transitionDuration; easing.type: Easing.OutCubic}
      NumberAnimation {id: departureMotion; target: root; property: "departure"; to: 1; duration: root.transitionDuration; easing.type: Easing.InOutCubic}
 diff --git a/modules/settings/ShortcutSettings.qml b/modules/settings/ShortcutSettings.qml
-index a6db54b..fc1bae5 100644
+index a6db54b..69c3685 100644
 --- a/modules/settings/ShortcutSettings.qml
 +++ b/modules/settings/ShortcutSettings.qml
-@@ -1,68 +1,160 @@
+@@ -1,68 +1,312 @@
  import QtQuick
  import QtQuick.Controls
  import QtQuick.Layouts
@@ -2486,12 +3641,11 @@ index a6db54b..fc1bae5 100644
  import qs.theme
 +
  ColumnLayout {
-     function reveal(key){return search;}
-     id:root
-     spacing:12
+-    function reveal(key){return search;}
+-    id:root
+-    spacing:12
 -    property string category:"Applications"
-+    property string category:"All"
-     property string editing:""
+-    property string editing:""
 -    readonly property var categories:["Applications","Workspaces","Media","System","Pill"]
 -    function displayChord(chord):string {
 -        if (!chord) return "Add shortcut";
@@ -2509,22 +3663,49 @@ index a6db54b..fc1bae5 100644
 -        const names={kbLauncher:"Applications",kbSession:"Power menu",kbShowSidebar:"Control center",kbShowPanels:"Show controls",kbClearNotifs:"Clear notifications",kbPrevWs:"Previous workspace",kbNextWs:"Next workspace",kbMusicWs:"Spotify",kbCommunicationWs:"Discord",kbSystemMonitorWs:"System monitor",kbClipboardDel:"Delete clipboard item",kbEmoji:"Emoji picker"};
 -        const id=binding.id.split(":")[0];
 -        return names[id]||binding.label.replace(/\bWs\b/g,"workspace");
-+    readonly property var categories: ["All", "System & Desktop", "Modesty Dynamic Island", "Quick Settings", "Niri Window Management", "Workspaces", "Media & Audio", "Display & Brightness", "Power & Session", "Kitty Terminal", "Zsh & Shell", "Neovim & LazyVim", "Git & LazyGit", "OpenCode CLI", "Antigravity CLI", "Development Tools", "Browsers", "File Manager", "Screenshots & Utilities"]
++    id: root
++    function reveal(key) { return search; }
++    spacing: 12
 +
++    property string category: "All"
++    property string scopeFilter: "all"
 +    property var registryList: []
++    property bool isLoading: true
++    property string loadError: ""
++    readonly property color mutedText: Theme.withAlpha(Theme.text, 0.62)
++    readonly property color hairline: Theme.withAlpha(Theme.text, Theme.light ? 0.10 : 0.08)
++    readonly property color softDivider: Theme.withAlpha(Theme.text, Theme.light ? 0.07 : 0.05)
++
++    readonly property var categories: [
++        "All", "System & Desktop", "Niri Window Management", "Workspaces",
++        "Modesty Dynamic Island", "Quick Settings", "Media & Audio",
++        "Display & Brightness", "Power & Session", "Screenshots & Utilities",
++        "Kitty Terminal", "Zsh & Shell", "Neovim & LazyVim", "Git & LazyGit",
++        "OpenCode CLI", "Antigravity CLI", "Development Tools", "Browsers", "File Manager"
++    ]
 +
 +    FileView {
 +        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickshell/config/shortcuts/shortcut_registry.json"
++        watchChanges: true
 +        printErrors: false
++        onFileChanged: reload()
 +        onLoaded: {
 +            try {
 +                const data = JSON.parse(text());
-+                if (data && data.shortcuts) {
++                if (data && Array.isArray(data.shortcuts)) {
 +                    root.registryList = data.shortcuts;
++                    root.loadError = "";
++                } else {
++                    root.loadError = "Registry JSON is missing shortcuts";
 +                }
 +            } catch (e) {
-+                console.log("Error loading shortcut registry: " + e);
++                root.loadError = "Could not parse shortcut registry";
 +            }
++            root.isLoading = false;
++        }
++        onLoadFailed: {
++            root.loadError = "Shortcut registry file not found";
++            root.isLoading = false;
 +        }
      }
 +
@@ -2534,11 +3715,20 @@ index a6db54b..fc1bae5 100644
 -        const query=search.text.trim().toLowerCase();
 -        return desktop.concat(pill).filter(b=>query?(b.label+" "+b.chord+" "+b.group).toLowerCase().includes(query):b.group===root.category);
 +        const query = search.text.trim().toLowerCase();
++        const terms = query ? query.split(/\s+/).filter(Boolean) : [];
 +        return (root.registryList || []).filter(item => {
++            if (root.scopeFilter === "global" && item.scope !== "global") return false;
++            if (root.scopeFilter === "app" && item.scope === "global") return false;
 +            if (root.category !== "All" && item.category !== root.category) return false;
-+            if (!query) return true;
-+            const fullText = ((item.action || "") + " " + (item.description || "") + " " + (item.keys || []).join(" ") + " " + (item.category || "")).toLowerCase();
-+            return fullText.includes(query);
++            if (terms.length === 0) return true;
++            const fullText = [
++                item.action || "",
++                item.description || "",
++                item.application || "",
++                item.category || "",
++                (item.keys || []).join(" ")
++            ].join(" ").toLowerCase();
++            return terms.every(t => fullText.includes(t));
 +        });
      }
 -    Component.onCompleted:Bindings.refreshDesktop()
@@ -2547,36 +3737,20 @@ index a6db54b..fc1bae5 100644
 -        Repeater {model:root.categories
 -            ActionButton {required property string modelData;text:modelData;primary:root.category===modelData&&!search.text;onClicked:{search.clear();root.editing="";root.category=modelData;}}
 +
-+    EntryField {
-+        id:search
-+        objectName:"custom-search-shortcuts"
-+        Layout.fillWidth:true
-+        placeholderText:"Search shortcuts by key, action, or description..."
-+        onTextChanged:root.editing=""
-+    }
++    RowLayout {
++        Layout.fillWidth: true
++        spacing: 8
 +
-+    Flow {
-+        Layout.fillWidth:true
-+        spacing:6
-+        Repeater {
-+            model:root.categories
-+            ActionButton {
-+                required property string modelData
-+                text:modelData
-+                primary:root.category===modelData && !search.text
-+                onClicked:{
-+                    search.clear();
-+                    root.editing="";
-+                    root.category=modelData;
-+                }
-+            }
++        EntryField {
++            id: search
++            objectName: "custom-search-shortcuts"
++            Layout.fillWidth: true
++            placeholderText: "Search shortcuts, keys, or apps"
          }
-     }
+-    }
 -    PanelText {Layout.fillWidth:true;visible:!!Bindings.error;text:Bindings.error;color:Theme.red;font.pixelSize:12;wrapMode:Text.Wrap;elide:Text.ElideNone}
 -    Repeater {model:root.rows
 +
-+    Repeater {
-+        model:root.rows
          Rectangle {
 -            id:row;required property var modelData
 -            readonly property bool editing:root.editing===modelData.key
@@ -2590,85 +3764,203 @@ index a6db54b..fc1bae5 100644
 -                ActionButton {id:keycap;Layout.maximumWidth:Math.min(180,row.width*.5);text:root.displayChord(row.modelData.chord);implicitHeight:30;
 -                    background:Rectangle {radius:9;color:keycap.hovered?Theme.withAlpha(Theme.text,.08):Theme.bgSolid;border.width:1;border.color:Theme.withAlpha(Theme.text,keycap.activeFocus?.3:.09);Behavior on color {ColorAnimation {duration:Tokens.animFast}}}
 -                    onClicked:{const opening=!row.editing;root.editing=opening?row.modelData.key:"";if(opening)chord.forceActiveFocus();}}
--            }
++            implicitHeight: 36
++            implicitWidth: segRow.implicitWidth + 6
++            radius: 8
++            color: Theme.light ? Theme.surfaceSolid : Theme.withAlpha(Theme.surfaceSolid, 0.65)
++            border.width: 1
++            border.color: root.hairline
++
++            Row {
++                id: segRow
++                anchors.centerIn: parent
++                spacing: 2
++
++                Repeater {
++                    model: [
++                        { id: "all", label: "All" },
++                        { id: "global", label: "Global" },
++                        { id: "app", label: "App" }
++                    ]
++
++                    Rectangle {
++                        id: seg
++                        required property var modelData
++                        readonly property bool active: root.scopeFilter === modelData.id
++                        implicitHeight: 30
++                        implicitWidth: segLabel.implicitWidth + 16
++                        radius: 6
++                        color: active ? (Theme.light ? "#ffffff" : Qt.lighter(Theme.surfaceSolid, 1.12)) : "transparent"
++                        border.width: active ? 1 : 0
++                        border.color: active ? Theme.withAlpha(Theme.text, 0.10) : "transparent"
++
++                        PanelText {
++                            id: segLabel
++                            anchors.centerIn: parent
++                            text: seg.modelData.label
++                            font.pixelSize: 12
++                            font.weight: seg.active ? Font.Medium : Font.Normal
++                            color: seg.active ? Theme.text : Theme.subtext
++                        }
++
++                        MouseArea {
++                            anchors.fill: parent
++                            hoverEnabled: true
++                            cursorShape: Qt.PointingHandCursor
++                            onClicked: root.scopeFilter = seg.modelData.id
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    Flow {
++        Layout.fillWidth: true
++        spacing: 6
++
++        Repeater {
++            model: root.categories
++
++            Rectangle {
++                id: chip
++                required property string modelData
++                readonly property bool selected: root.category === modelData
++                implicitHeight: 28
++                implicitWidth: chipTxt.implicitWidth + 16
++                radius: 6
++                color: selected
++                    ? (Theme.light ? "#ffffff" : Qt.lighter(Theme.surfaceSolid, 1.12))
++                    : (chipMouse.containsMouse ? Theme.withAlpha(Theme.text, 0.06) : "transparent")
++                border.width: 1
++                border.color: selected ? Theme.withAlpha(Theme.accent, 0.55) : root.hairline
++
++                PanelText {
++                    id: chipTxt
++                    anchors.centerIn: parent
++                    text: chip.modelData
++                    font.pixelSize: 12
++                    font.weight: chip.selected ? Font.Medium : Font.Normal
++                    color: chip.selected ? Theme.text : Theme.subtext
++                }
++
++                MouseArea {
++                    id: chipMouse
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: root.category = chip.modelData
++                }
+             }
 -            RowLayout {x:14;y:shortcutHeader.height+4;width:parent.width-28;height:36;spacing:8;visible:row.editing
 -                EntryField {id:chord;Layout.fillWidth:true;text:row.modelData.chord;placeholderText:"SUPER + ALT + T";font.pixelSize:12;onAccepted:save.clicked()}
 -                ActionButton {id:save;text:"Save";enabled:!Bindings.busy;onClicked:{if(row.modelData.native)Bindings.setDesktop(row.modelData.id,chord.text);else Bindings.set(row.modelData.id,chord.text);}}
 -                IconButton {icon:row.modelData.native?"restart_alt":"close";label:row.modelData.native?"Reset shortcut":"Remove shortcut";size:15;enabled:!Bindings.busy;onClicked:{if(row.modelData.native){chord.text=row.modelData.original;Bindings.setDesktop(row.modelData.id,chord.text);}else{chord.text="";Bindings.set(row.modelData.id,"");}}}
-+            id:row
-+            required property var modelData
-+            Layout.fillWidth:true
-+            implicitHeight:56
-+            radius:12
-+            color:Theme.surfaceSolid
-+            border.width:1
-+            border.color:Theme.withAlpha(Theme.text, 0.08)
++        }
++    }
 +
-+            RowLayout {
-+                anchors.fill:parent
-+                anchors.leftMargin:16
-+                anchors.rightMargin:16
-+                spacing:14
++    // Flat ledger matching ShortcutReference.qml (single outer frame, whisper dividers)
++    Rectangle {
++        Layout.fillWidth: true
++        implicitHeight: rowsCol.implicitHeight
++        radius: 12
++        color: Theme.bgSolid
++        border.width: 1
++        border.color: root.hairline
++        clip: true
++        visible: !root.isLoading && !root.loadError && root.rows.length > 0
 +
-+                Row {
-+                    spacing: 4
-+                    Layout.preferredWidth: 200
-+                    Repeater {
-+                        model: row.modelData.keys || []
-+                        Rectangle {
-+                            required property string modelData
-+                            implicitWidth: keyCapText.implicitWidth + 12
-+                            implicitHeight: 26
-+                            radius: 6
-+                            color: Theme.withAlpha(Theme.text, 0.12)
-+                            border.width: 1
-+                            border.color: Theme.withAlpha(Theme.text, 0.22)
++        ColumnLayout {
++            id: rowsCol
++            width: parent.width
++            spacing: 0
++
++            Repeater {
++                model: root.rows
++
++                Item {
++                    id: row
++                    required property var modelData
++                    required property int index
++                    Layout.fillWidth: true
++                    implicitHeight: 52
++
++                    RowLayout {
++                        anchors.fill: parent
++                        anchors.leftMargin: 16
++                        anchors.rightMargin: 16
++                        spacing: 12
++
++                        ColumnLayout {
++                            Layout.fillWidth: true
++                            Layout.alignment: Qt.AlignVCenter
++                            spacing: 2
++
++                            RowLayout {
++                                spacing: 8
++                                PanelText {
++                                    text: row.modelData.action || ""
++                                    font.pixelSize: 13
++                                    font.weight: Font.Medium
++                                    color: Theme.text
++                                    elide: Text.ElideRight
++                                }
++                                PanelText {
++                                    text: row.modelData.application || ""
++                                    font.pixelSize: 11
++                                    color: root.mutedText
++                                    visible: {
++                                        const app = (row.modelData.application || "").trim();
++                                        const act = (row.modelData.action || "").toLowerCase();
++                                        return app.length > 0 && !act.includes(app.toLowerCase());
++                                    }
++                                }
++                            }
++
 +                            PanelText {
-+                                id: keyCapText
-+                                anchors.centerIn: parent
-+                                text: parent.modelData.toUpperCase()
-+                                font.family: "JetBrainsMono Nerd Font"
-+                                font.pixelSize: 11
-+                                font.weight: Font.Bold
-+                                color: Theme.text
++                                Layout.fillWidth: true
++                                text: row.modelData.description || ""
++                                font.pixelSize: 12
++                                color: Theme.subtext
++                                elide: Text.ElideRight
++                            }
++                        }
++
++                        Row {
++                            spacing: 4
++                            Layout.alignment: Qt.AlignVCenter
++
++                            Repeater {
++                                model: row.modelData.keys || []
++
++                                Row {
++                                    required property string modelData
++                                    required property int index
++                                    spacing: 4
++
++                                    Keycap { label: parent.modelData }
++
++                                    PanelText {
++                                        visible: parent.index < (row.modelData.keys || []).length - 1
++                                        text: "+"
++                                        font.pixelSize: 11
++                                        color: root.mutedText
++                                        anchors.verticalCenter: parent.verticalCenter
++                                    }
++                                }
 +                            }
 +                        }
 +                    }
-+                }
 +
-+                ColumnLayout {
-+                    Layout.fillWidth:true
-+                    spacing:2
-+                    PanelText {
-+                        text:row.modelData.action || ""
-+                        font.pixelSize:13
-+                        font.weight:Font.Medium
-+                        color:Theme.text
-+                        elide:Text.ElideRight
-+                    }
-+                    PanelText {
-+                        Layout.fillWidth:true
-+                        text:row.modelData.description || ""
-+                        font.pixelSize:11
-+                        color:Theme.subtext
-+                        elide:Text.ElideRight
-+                    }
-+                }
-+
-+                Rectangle {
-+                    implicitWidth: catLabel.implicitWidth + 10
-+                    implicitHeight: 22
-+                    radius: 6
-+                    color: Theme.withAlpha(Theme.accent, 0.12)
-+                    border.width: 1
-+                    border.color: Theme.withAlpha(Theme.accent, 0.25)
-+                    PanelText {
-+                        id: catLabel
-+                        anchors.centerIn: parent
-+                        text: row.modelData.category || ""
-+                        font.pixelSize: 10
-+                        font.weight: Font.Medium
-+                        color: Theme.accent
++                    Rectangle {
++                        visible: row.index < root.rows.length - 1
++                        anchors.bottom: parent.bottom
++                        anchors.left: parent.left
++                        anchors.right: parent.right
++                        anchors.leftMargin: 16
++                        anchors.rightMargin: 16
++                        height: 1
++                        color: root.softDivider
 +                    }
 +                }
              }
@@ -2677,11 +3969,30 @@ index a6db54b..fc1bae5 100644
 -    PanelText {Layout.fillWidth:true;visible:root.rows.length===0;text:"No shortcuts found";horizontalAlignment:Text.AlignHCenter;color:Theme.subtext}
 +
 +    PanelText {
-+        Layout.fillWidth:true
-+        visible:root.rows.length===0
-+        text:"No shortcuts found"
-+        horizontalAlignment:Text.AlignHCenter
-+        color:Theme.subtext
++        Layout.fillWidth: true
++        Layout.topMargin: 16
++        visible: root.isLoading
++        text: "Loading shortcuts"
++        horizontalAlignment: Text.AlignHCenter
++        color: root.mutedText
++    }
++
++    PanelText {
++        Layout.fillWidth: true
++        Layout.topMargin: 16
++        visible: !root.isLoading && !!root.loadError
++        text: root.loadError
++        horizontalAlignment: Text.AlignHCenter
++        color: Theme.red
++    }
++
++    PanelText {
++        Layout.fillWidth: true
++        Layout.topMargin: 16
++        visible: !root.isLoading && !root.loadError && root.rows.length === 0
++        text: "No matching shortcuts"
++        horizontalAlignment: Text.AlignHCenter
++        color: Theme.subtext
 +    }
  }
 diff --git a/runtime-requirements.json b/runtime-requirements.json
@@ -3099,6 +4410,59 @@ index 40ee18c..64ad737 100644
      command = f'temperature {temperature}' if enabled else 'identity'
      try: response=request(command)
      except (FileNotFoundError,ConnectionRefusedError):
+diff --git a/scripts/recording.py b/scripts/recording.py
+index 5301fb8..3d1d4a9 100644
+--- a/scripts/recording.py
++++ b/scripts/recording.py
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env python3
+ """Own one recorder process; finalize only that process and retain session status."""
+-import fcntl,json,os,re,signal,subprocess,sys,time
++import fcntl,json,os,re,shutil,signal,subprocess,sys,time
+ from datetime import datetime
+ from pathlib import Path
+ STATE=Path(os.environ.get('XDG_STATE_HOME',Path.home()/'.local/state'))/'modesty'
+@@ -17,6 +17,29 @@ def ticks(pid):
+         return fields[19] if fields[0] not in ('Z','X') else ''
+     except (OSError,IndexError):return ''
+ def alive(data):return bool(data.get('pid') and data.get('token') and ticks(data['pid'])==data['token'])
++def focused_monitor():
++    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE') or (shutil.which('hyprctl') and not os.environ.get('NIRI_SOCKET')):
++        monitors=json.loads(subprocess.check_output(['hyprctl','-j','monitors'],text=True,timeout=3))
++        monitor=next((m for m in monitors if m.get('focused')),monitors[0])
++        return monitor['name']
++    if os.environ.get('NIRI_SOCKET') and shutil.which('niri'):
++        focused=json.loads(subprocess.check_output(['niri','msg','-j','focused-output'],text=True,timeout=3))
++        if isinstance(focused,dict) and focused.get('name'):
++            return focused['name']
++        outputs=json.loads(subprocess.check_output(['niri','msg','-j','outputs'],text=True,timeout=3))
++        active=next((o['name'] for o in outputs.values() if o.get('logical') is not None and o.get('name')),None)
++        if active:
++            return active
++        return next(iter(outputs))
++    if shutil.which('hyprctl'):
++        monitors=json.loads(subprocess.check_output(['hyprctl','-j','monitors'],text=True,timeout=3))
++        monitor=next((m for m in monitors if m.get('focused')),monitors[0])
++        return monitor['name']
++    if shutil.which('niri'):
++        focused=json.loads(subprocess.check_output(['niri','msg','-j','focused-output'],text=True,timeout=3))
++        if isinstance(focused,dict) and focused.get('name'):
++            return focused['name']
++    raise RuntimeError('No supported compositor found (hyprctl or niri).')
+ def control(action):
+     data=read()
+     if alive(data):
+@@ -61,9 +84,7 @@ def run(region,sound):
+             if not re.fullmatch(r'\d+x\d+\+-?\d+\+-?\d+',geometry):raise ValueError('Invalid region selection')
+             args=['-w','region','-region',geometry]
+         else:
+-            monitors=json.loads(subprocess.check_output(['hyprctl','-j','monitors'],text=True,timeout=3))
+-            monitor=next((m for m in monitors if m.get('focused')),monitors[0])
+-            args=['-w',monitor['name']]
++            args=['-w',focused_monitor()]
+         delay=max(0,min(5,int(prefs.get('recordCountdown',3))))
+         for remaining in range(delay,0,-1):
+             if cancelled:data['phase']='cancelled';return
 diff --git a/scripts/system.py b/scripts/system.py
 index 74b86c9..a6d8bb9 100644
 --- a/scripts/system.py
@@ -3180,7 +4544,7 @@ index dcde39f..e62b01b 100644
      except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired):
          return path.as_uri()
 diff --git a/services/AgentWork.qml b/services/AgentWork.qml
-index 454b53e..890b4b9 100644
+index 454b53e..90236db 100644
 --- a/services/AgentWork.qml
 +++ b/services/AgentWork.qml
 @@ -8,6 +8,7 @@ import qs.theme
@@ -3191,7 +4555,7 @@ index 454b53e..890b4b9 100644
      property var observed: []
      property var pending: []
      property bool available: false
-@@ -16,94 +17,219 @@ Singleton {
+@@ -16,94 +17,232 @@ Singleton {
      property bool pulse: false
      property int index: -1
      property string providerLabel: ""
@@ -3335,10 +4699,23 @@ index 454b53e..890b4b9 100644
 +        const winId = task.window_identifier;
 +        if (winId && winId > 0) {
 +            Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", winId.toString()]);
-+        } else {
-+            const appId = task.application_id || (task.application_name ? task.application_name.toLowerCase() : "antigravity");
-+            Quickshell.execDetached(["python3", "-c", `import subprocess, json; res = subprocess.run(['niri', 'msg', '-j', 'windows'], capture_output=True, text=True); wins = json.loads(res.stdout) if res.stdout else []; target = [w['id'] for w in wins if any(k in (w.get('app_id') or '').lower() or k in (w.get('title') or '').lower() for k in ['${appId}', 'antigravity', 'opencode'])]; target and subprocess.run(['niri', 'msg', 'action', 'focus-window', '--id', str(target[0])])`]);
++            return;
 +        }
++        // Only fall back to the SAME application id — never cross-focus a different agent
++        const appId = String(task.application_id || task.application_name || "").toLowerCase();
++        const titleHint = String(task.task_title || "").toLowerCase();
++        if (!appId) return;
++        Quickshell.execDetached([
++            "python3", "-c",
++            "import subprocess, json, sys; app, title = sys.argv[1], sys.argv[2]; " +
++            "res = subprocess.run(['niri', 'msg', '-j', 'windows'], capture_output=True, text=True); " +
++            "wins = json.loads(res.stdout) if res.stdout else []; " +
++            "by_title = [w['id'] for w in wins if title and len(title) >= 4 and title in (w.get('title') or '').lower()]; " +
++            "by_app = [w['id'] for w in wins if app in (w.get('app_id') or '').lower() or app in (w.get('title') or '').lower()]; " +
++            "target = by_title or by_app; " +
++            "target and subprocess.run(['niri', 'msg', 'action', 'focus-window', '--id', str(target[0])])",
++            appId, titleHint
++        ]);
 +    }
 +
      function focusT3(): void {
@@ -3496,17 +4873,26 @@ index 0ac4a6a..1239ada 100644
          target: Hyprland
          function onRawEvent(event) {
 diff --git a/services/IslandState.qml b/services/IslandState.qml
-index 557c20e..8793497 100644
+index 557c20e..16f4941 100644
 --- a/services/IslandState.qml
 +++ b/services/IslandState.qml
-@@ -29,8 +29,8 @@ Singleton {
+@@ -23,14 +23,15 @@ Singleton {
+         const value=Math.ceil(height);
+         if(measuredPanels[name]!==value)measuredPanels=Object.assign({},measuredPanels,{[name]:value});
+     }
+-    function detailHeight(name:string, maximum:real):real {
+-        return measuredPanels[name] ? Math.min(maximum,Math.max(250,measuredPanels[name]+Preferences.innerPadding*2+detailChromeHeight)) : maximum;
++    function detailHeight(name:string, maximum:real, minimum:real):real {
++        const minH = (minimum > 0) ? minimum : 250;
++        return measuredPanels[name] ? Math.min(maximum,Math.max(minH,measuredPanels[name]+Preferences.innerPadding*2+detailChromeHeight)) : maximum;
+     }
      readonly property bool menuOpen: menu !== "none"
      // Playback never changes the resting shape. Only deliberate interaction reveals media.
      readonly property string state: IslandDrop.dragging ? "dropcue" : previewPanel || (menuOpen ? menu : Context.active ? "context" : Notifications.popups.length ? "toast" : Recorder.active&&!Recorder.selecting ? "recording" : FocusTimer.active ? "focusstatus" : "idle")
 -    readonly property var sizes: ({ dropcue:[176,Preferences.barHeight],files:[380,IslandDrop.panelHeight],notes:[Notes.libraryOpen?700:440,Notes.libraryOpen?496:440],performance:[Preferences.controlsWidth,root.detailHeight("performance",610)],activities:[Activities.width,Preferences.barHeight],focusstatus:[Activities.width,Preferences.barHeight],focus:[Preferences.controlsWidth,root.detailHeight("focus",440)], recording:[Activities.width,Preferences.barHeight],recorder:[Preferences.controlsWidth,root.detailHeight("recorder",360)],unlockcheck: [390, 280], wifi:[Preferences.controlsWidth,root.detailHeight("wifi",480)], bluetooth: [Preferences.controlsWidth, Math.max(310,Math.min(480,226+Radio.devices.length*48))], display:[Preferences.controlsWidth,root.detailHeight("display",510)], sound:[Preferences.controlsWidth,root.detailHeight("sound",490)], authentication: [380, root.measuredPanels.authentication?root.measuredPanels.authentication+Preferences.innerPadding*2:286], context: [Context.width, Preferences.barHeight], idle: [Preferences.collapsedWidth + (Preferences.showSeconds ? 20 : 0), Preferences.barHeight], clock: [216, 96], media: [Preferences.mediaWidth, Math.max(186,166+Preferences.innerPadding*2)], privacy: [350, Math.max(200, Math.min(350, 135 + Audio.captureStreams.length * 65))], toast: [390, Math.max(128,Math.min(260,Notifications.popupHeight+Preferences.innerPadding*2))], calendar: [Reminders.calendarEditing?Math.max(340,Preferences.calendarWidth):Preferences.calendarWidth,Reminders.calendarExpanded?460:320], quicksettings: [Preferences.controlsWidth, ControlLayout.panelHeight], settings: [900, 650], themes: [570, 210], wallpapers: [730, 186], power: [420, root.measuredPanels.power ?? 94], launcher: [Preferences.launcherWidth, 94+Preferences.launcherVisibleRows*56], notifhistory: [Preferences.controlsWidth, Notifications.list.length?400:250] })
 -    readonly property string owner: ["performance", "quicksettings", "wifi", "bluetooth", "display", "sound", "notifhistory", "recorder", "focus", "recording", "focusstatus"].includes(state) || (state==="context"&&!["workspace","welcome","volume","brightness","luma"].includes(Context.kind)) ? "controls" : state === "media" ? "media" : "clock"
-+    readonly property var sizes: ({ agent:[380,420], dropcue:[176,Preferences.barHeight],files:[380,IslandDrop.panelHeight],notes:[Notes.libraryOpen?700:440,Notes.libraryOpen?496:440],performance:[Preferences.controlsWidth,root.detailHeight("performance",610)],activities:[Activities.width,Preferences.barHeight],focusstatus:[Activities.width,Preferences.barHeight],focus:[Preferences.controlsWidth,root.detailHeight("focus",440)], recording:[Activities.width,Preferences.barHeight],recorder:[Preferences.controlsWidth,root.detailHeight("recorder",360)],unlockcheck: [390, 280], wifi:[Preferences.controlsWidth,root.detailHeight("wifi",480)], bluetooth: [Preferences.controlsWidth, Math.max(310,Math.min(480,226+Radio.devices.length*48))], display:[Preferences.controlsWidth,root.detailHeight("display",510)], sound:[Preferences.controlsWidth,root.detailHeight("sound",490)], authentication: [380, root.measuredPanels.authentication?root.measuredPanels.authentication+Preferences.innerPadding*2:286], context: [Context.width, Preferences.barHeight], idle: [Preferences.collapsedWidth + (Preferences.showSeconds ? 20 : 0), Preferences.barHeight], clock: [216, 96], media: [Preferences.mediaWidth, Math.max(186,166+Preferences.innerPadding*2)], privacy: [350, Math.max(200, Math.min(350, 135 + Audio.captureStreams.length * 65))], toast: [390, Math.max(128,Math.min(260,Notifications.popupHeight+Preferences.innerPadding*2))], calendar: [Reminders.calendarEditing?Math.max(340,Preferences.calendarWidth):Preferences.calendarWidth,Reminders.calendarExpanded?460:320], quicksettings: [Preferences.controlsWidth, ControlLayout.panelHeight], settings: [900, 650], themes: [570, 210], wallpapers: [730, 186], power: [420, root.measuredPanels.power ?? 94], launcher: [Preferences.launcherWidth, 94+Preferences.launcherVisibleRows*56], notifhistory: [Preferences.controlsWidth, Notifications.list.length?400:250] })
-+    readonly property string owner: ["performance", "quicksettings", "wifi", "bluetooth", "display", "sound", "notifhistory", "recorder", "focus", "recording", "focusstatus"].includes(state) || (state==="context"&&!["workspace","welcome","volume","brightness","luma"].includes(Context.kind)) ? "controls" : state === "agent" ? "agent" : state === "media" ? "media" : "clock"
++    readonly property var sizes: ({ agent:[380,420], batteries:[268,240], dropcue:[176,Preferences.barHeight],files:[380,IslandDrop.panelHeight],notes:[Notes.libraryOpen?700:440,Notes.libraryOpen?496:440],performance:[Preferences.controlsWidth,root.detailHeight("performance",610,250)],activities:[Activities.width,Preferences.barHeight],focusstatus:[Activities.width,Preferences.barHeight],focus:[Preferences.controlsWidth,root.detailHeight("focus",440,250)], recording:[Activities.width,Preferences.barHeight],recorder:[Preferences.controlsWidth,root.detailHeight("recorder",360,160)],unlockcheck: [390, 280], wifi:[Preferences.controlsWidth,root.detailHeight("wifi",480,250)], bluetooth: [Preferences.controlsWidth, Math.max(310,Math.min(480,226+Radio.devices.length*48))], display:[Preferences.controlsWidth,root.detailHeight("display",510,250)], sound:[Preferences.controlsWidth,root.detailHeight("sound",490,250)], authentication: [380, root.measuredPanels.authentication?root.measuredPanels.authentication+Preferences.innerPadding*2:286], context: [Context.width, Preferences.barHeight], idle: [Preferences.collapsedWidth + (Preferences.showSeconds ? 20 : 0), Preferences.barHeight], clock: [244, 72], media: [Preferences.mediaWidth, Math.min(540, Math.max(186, (Media.sources.length <= 1 ? 166 : Math.min(500, Media.sources.reduce((h, s) => h + (s.kind === "mpris" ? 132 : 66) + 8, 12))) + Preferences.innerPadding * 2))], privacy: [350, Math.max(200, Math.min(350, 135 + Audio.captureStreams.length * 65))], toast: [390, Math.max(128,Math.min(260,Notifications.popupHeight+Preferences.innerPadding*2))], calendar: [Reminders.calendarEditing?Math.max(340,Preferences.calendarWidth):Preferences.calendarWidth,Reminders.calendarExpanded?460:320], quicksettings: [Preferences.controlsWidth, ControlLayout.panelHeight], settings: [900, 650], themes: [570, 210], wallpapers: [730, 186], power: [420, root.measuredPanels.power ?? 94], launcher: [Preferences.launcherWidth, 94+Preferences.launcherVisibleRows*56], notifhistory: [Preferences.controlsWidth, Notifications.list.length?400:250] })
++    readonly property string owner: ["performance", "quicksettings", "wifi", "bluetooth", "display", "sound", "notifhistory", "recorder", "focus", "recording", "focusstatus"].includes(state) || (state==="context"&&!["workspace","welcome","volume","brightness","luma"].includes(Context.kind)) ? "controls" : state === "agent" ? "agent" : state === "batteries" ? "batteries" : state === "media" ? "media" : "clock"
      function hover(stage: string, inside: bool): void {
          if (inside) { hoverStage = stage; pointerInside = true; }
          else if (hoverStage === stage) pointerInside = false;
@@ -3571,6 +4957,264 @@ index 68e9907..bac4015 100644
      }
      Timer {id:lyricsDelay;interval:250;onTriggered:{
          if(!root.listening||!Preferences.mediaLyrics||!Media.artist||!Media.title||root.loadedKey===root.trackKey)return;
+diff --git a/services/Media.qml b/services/Media.qml
+index 064c7fb..94fda90 100644
+--- a/services/Media.qml
++++ b/services/Media.qml
+@@ -1,26 +1,166 @@
+ pragma Singleton
+ import QtQuick
+ import Quickshell
++import Quickshell.Io
+ import Quickshell.Services.Mpris
+ Singleton {
+     id: root
+     readonly property var players: Mpris.players.values
++    property string selectedDbus: ""
++    property bool userPinned: false
++    // Live [active] PipeWire playback streams from `wpctl status`
++    property var pipewireStreams: []
++
++    function normName(s): string {
++        return String(s || "").toLowerCase().replace(/^pipewire alsa \[/, "").replace(/\]$/, "").replace(/\.desktop$/, "").trim();
++    }
++    function playerKey(player): string {
++        if (!player) return "";
++        if (player.key) return String(player.key);
++        return String(player.dbusName || player.identity || player.desktopEntry || "");
++    }
++    function playerLabel(player): string {
++        if (!player) return "Media";
++        if (player.label) return String(player.label);
++        const id = String(player.identity || player.desktopEntry || "").trim();
++        if (id.length > 0) return id.replace(/\s*\(instance.*$/i, "").replace(/\.desktop$/i, "");
++        const db = String(player.dbusName || "").replace("org.mpris.MediaPlayer2.", "");
++        return db.split(".")[0] || "Media";
++    }
+     function isSpotify(player): bool {
++        if (!player) return false;
+         return String(player.desktopEntry||"").toLowerCase().includes("spotify")
+             || String(player.dbusName||"").toLowerCase().startsWith("org.mpris.mediaplayer2.spotify")
+             || String(player.identity||"").toLowerCase()==="spotify";
+     }
+-    // Keep the music player stable while it is playing; a paused Spotify must
+-    // never hide an actively playing browser or another player.
+-    readonly property MprisPlayer active: players.find(p => isSpotify(p) && p.isPlaying)
+-        ?? players.find(p => p.isPlaying) ?? players.find(p => isSpotify(p)) ?? players[0] ?? null
+-    readonly property bool playing: !!active?.isPlaying
+-    readonly property string title: active?.trackTitle ?? ""
++    function isPipewireActiveFor(player): bool {
++        if (!player) return false;
++        const pId = normName(player.identity);
++        const pDe = normName(player.desktopEntry);
++        const pDb = normName(String(player.dbusName || "").replace("org.mpris.MediaPlayer2.", "").split(".")[0]);
++        return pipewireStreams.some(s => {
++            const n = s.norm;
++            return n.length > 0 && ((pId && (n.includes(pId) || pId.includes(n))) || (pDe && (n.includes(pDe) || pDe.includes(n))) || (pDb && (n.includes(pDb) || pDb.includes(n))));
++        });
++    }
++    function hasMetadata(player): bool {
++        if (!player) return false;
++        return !!player.isPlaying
++            || isPipewireActiveFor(player)
++            || String(player.trackTitle || "").trim().length > 0
++            || String(player.trackArtist || "").trim().length > 0;
++    }
++
++    // All live MPRIS players (promoted as playing if actively outputting in PipeWire)
++    readonly property var sessions: {
++        const list = [];
++        for (let i = 0; i < players.length; i++) {
++            const p = players[i];
++            if (p && hasMetadata(p)) list.push(p);
++        }
++        list.sort((a, b) => {
++            const ap = !!a.isPlaying || isPipewireActiveFor(a);
++            const bp = !!b.isPlaying || isPipewireActiveFor(b);
++            if (ap !== bp) return ap ? -1 : 1;
++            if (isSpotify(a) !== isSpotify(b)) return isSpotify(a) ? -1 : 1;
++            return 0;
++        });
++        return list;
++    }
++
++    // Unified list of ALL live audio sources (MPRIS + PipeWire-only apps like Tunebox)
++    readonly property var sources: {
++        const out = [];
++        const covered = [];
++        for (let i = 0; i < sessions.length; i++) {
++            const p = sessions[i];
++            const k = playerKey(p);
++            const lbl = playerLabel(p);
++            const n = normName(lbl);
++            covered.push(n);
++            out.push({
++                kind: "mpris",
++                key: k,
++                label: lbl,
++                isPlaying: !!p.isPlaying || isPipewireActiveFor(p),
++                player: p
++            });
++        }
++        for (let j = 0; j < pipewireStreams.length; j++) {
++            const st = pipewireStreams[j];
++            const already = covered.some(c => c.length > 0 && (c.includes(st.norm) || st.norm.includes(c)));
++            if (!already) {
++                covered.push(st.norm);
++                out.push({
++                    kind: "pipewire",
++                    key: "pw:" + st.norm,
++                    label: st.label,
++                    nodeId: st.nodeId || 0,
++                    isPlaying: true,
++                    player: null
++                });
++            }
++        }
++        return out;
++    }
++    readonly property int playingCount: sources.filter(s => !!s.isPlaying).length
++
++    // Active MPRIS player: prefer selected player if still alive; otherwise prefer any playing source
++    readonly property MprisPlayer active: {
++        const live = sessions;
++        if (live.length === 0) return null;
++        if (selectedDbus.length > 0 && !selectedDbus.startsWith("pw:")) {
++            const chosen = live.find(p => playerKey(p) === selectedDbus);
++            if (chosen && (chosen.isPlaying || isPipewireActiveFor(chosen) || userPinned || !live.some(p => p.isPlaying || isPipewireActiveFor(p)))) {
++                return chosen;
++            }
++        }
++        return live.find(p => isSpotify(p) && (p.isPlaying || isPipewireActiveFor(p)))
++            ?? live.find(p => p.isPlaying || isPipewireActiveFor(p))
++            ?? live.find(p => isSpotify(p))
++            ?? live[0]
++            ?? null;
++    }
++
++    function selectSource(src): void {
++        if (!src) return;
++        if (src.kind === "mpris" && src.player) {
++            selectPlayer(src.player);
++        } else if (src.kind === "pipewire") {
++            selectedDbus = src.key;
++            userPinned = true;
++            // Focus the app window in niri so the user can jump straight to Tunebox
++            const hint = String(src.label || "").toLowerCase();
++            Quickshell.execDetached([
++                "python3", "-c",
++                "import subprocess, json, sys; h = sys.argv[1]; " +
++                "res = subprocess.run(['niri', 'msg', '-j', 'windows'], capture_output=True, text=True); " +
++                "wins = json.loads(res.stdout) if res.stdout else []; " +
++                "hit = [w['id'] for w in wins if h in (w.get('app_id') or '').lower() or h in (w.get('title') or '').lower()]; " +
++                "hit and subprocess.run(['niri', 'msg', 'action', 'focus-window', '--id', str(hit[0])])",
++                hint
++            ]);
++        }
++    }
++    function selectPlayer(player): void {
++        if (!player) return;
++        selectedDbus = playerKey(player);
++        userPinned = true;
++        sync();
++    }
++    function cyclePlayer(delta): void {
++        const live = sessions;
++        if (live.length <= 1) return;
++        const curIdx = live.findIndex(p => playerKey(p) === playerKey(active));
++        const nextIdx = (((curIdx < 0 ? 0 : curIdx) + delta) % live.length + live.length) % live.length;
++        selectPlayer(live[nextIdx]);
++    }
++
++    readonly property bool playing: !!active?.isPlaying || isPipewireActiveFor(active) || pipewireStreams.length > 0
++    readonly property string title: active?.trackTitle ?? (pipewireStreams[0]?.label ?? "")
+     readonly property string artist: active?.trackArtist ?? ""
+     readonly property string artUrl: active?.trackArtUrl ?? ""
+-    // A registered browser alone is not a media session. Keep paused tracks
+-    // available for resume, including streams without a duration or artwork.
+-    readonly property bool hasSession: !!active && (playing || title.trim().length > 0 || artist.trim().length > 0)
++    readonly property bool hasSession: sources.length > 0
+     readonly property real length: active?.length ?? 0
+     readonly property bool canGoNext: active?.canGoNext ?? false
+     readonly property bool canGoPrevious: active?.canGoPrevious ?? false
+@@ -47,6 +187,13 @@ Singleton {
+     function next(): void { if (!preview && canGoNext) active.next(); }
+     function previous(): void { if (!preview && canGoPrevious) active.previous(); }
+     function seekTo(seconds: real): void { if (!preview && canSeek && length > 0) { active.position = Math.max(0, Math.min(length, seconds)); sync(); } }
++    onSessionsChanged: {
++        if (selectedDbus.length > 0 && !selectedDbus.startsWith("pw:") && !sessions.some(p => playerKey(p) === selectedDbus)) {
++            selectedDbus = "";
++            userPinned = false;
++        }
++        sync();
++    }
+     onActiveChanged: sync()
+     Connections {
+         target: root.active
+@@ -54,7 +201,61 @@ Singleton {
+         function onTrackChanged() { root.sync(); }
+         function onIsPlayingChanged() { root.sync(); }
+     }
+-    // Hidden lyrics do not need position ticks. The first visible tick catches
+-    // up from the MPRIS timestamp, preserving the displayed playhead and lyrics.
++
++    // Poll active PipeWire streams every 1.5s so non-MPRIS apps (Tunebox) & flaky MPRIS status (Mochy) stay live
++    Timer {
++        interval: 1500
++        repeat: true
++        triggeredOnStart: true
++        running: !root.preview
++        onTriggered: {
++            if (!pwProc.running) pwProc.running = true;
++        }
++    }
++    Process {
++        id: pwProc
++        command: [
++            "python3", "-c",
++            "import subprocess, re, json\n" +
++            "out = subprocess.check_output(['wpctl', 'status'], text=True, stderr=subprocess.DEVNULL)\n" +
++            "in_streams = False\n" +
++            "cur = None\n" +
++            "active = []\n" +
++            "seen = set()\n" +
++            "for line in out.splitlines():\n" +
++            "    s = line.strip()\n" +
++            "    if 'Streams:' in s and 'Video' not in s:\n" +
++            "        in_streams = True\n" +
++            "        continue\n" +
++            "    if in_streams and s.startswith('Video'):\n" +
++            "        break\n" +
++            "    if not in_streams:\n" +
++            "        continue\n" +
++            "    m = re.search(r'^[^0-9]*(\\d+)\\.\\s+(.+)$', s)\n" +
++            "    if m and not s.startswith(('output_', 'input_')) and 'output_' not in s:\n" +
++            "        cur = (int(m.group(1)), m.group(2).strip())\n" +
++            "    elif cur and '[active]' in s:\n" +
++            "        nid, raw_name = cur\n" +
++            "        label = re.sub(r'^PipeWire ALSA \\[(.+)\\]$', r'\\1', raw_name).strip()\n" +
++            "        norm = label.lower()\n" +
++            "        if norm and norm not in seen:\n" +
++            "            seen.add(norm)\n" +
++            "            active.append({'label': label.title() if label.islower() else label, 'norm': norm, 'nodeId': nid})\n" +
++            "print(json.dumps(active))\n"
++        ]
++        stdout: StdioCollector {
++            onStreamFinished: {
++                try {
++                    const arr = JSON.parse(text);
++                    if (Array.isArray(arr)) {
++                        const prev = JSON.stringify(root.pipewireStreams);
++                        const next = JSON.stringify(arr);
++                        if (prev !== next) root.pipewireStreams = arr;
++                    }
++                } catch (e) {}
++            }
++        }
++    }
++
+     Timer { interval: ["media","quicksettings"].includes(IslandState.state)?100:250; repeat:true;triggeredOnStart:true;running:root.playing&&(["media","quicksettings"].includes(IslandState.state)||(LiveMedia.listening&&Preferences.mediaLyrics&&LiveMedia.hasSyncedLyrics));onTriggered:root.position=Math.min(root.length||Infinity,root.syncPosition+(Date.now()-root.syncTime)/1000) }
+ }
 diff --git a/services/Preferences.qml b/services/Preferences.qml
 index 97aeb66..d8b0a03 100644
 --- a/services/Preferences.qml
@@ -3750,26 +5394,37 @@ index 6074711..67e45e9 100644
 +}
 \ No newline at end of file
 diff --git a/shell.qml b/shell.qml
-index f27ec6d..785be8f 100644
+index f27ec6d..db268b0 100644
 --- a/shell.qml
 +++ b/shell.qml
-@@ -10,6 +10,7 @@ import "modules/island" as Island
+@@ -10,6 +10,8 @@ import "modules/island" as Island
  import "modules/wallpaper" as Wallpaper
  import "modules/companion" as Companion
  import "modules/canvas" as Canvas
 +import "modules/shortcuts" as ShortcutsModule
++import "modules/switcher" as Switcher
  import qs.services
  ShellRoot {
      LazyLoader { active: IslandState.settingsOpen; Settings.SettingsWindow {} }
-@@ -19,6 +20,7 @@ ShellRoot {
+@@ -19,6 +21,8 @@ ShellRoot {
      readonly property bool remindersReady:Reminders.loaded
      readonly property bool authorizationReady: Authorization.registered
      LazyLoader { active: Preferences.companionEnabled && !Preferences.preview; Companion.Companion {} }
 +    ShortcutsModule.ShortcutReference { id: shortcutReference }
++    Switcher.WindowSwitcher { id: windowSwitcher }
      Canvas.CommandCanvas {
          id: commandCanvas
          originItem: island.surface.clockOrigin
-@@ -45,7 +47,21 @@ ShellRoot {
+@@ -37,7 +41,7 @@ ShellRoot {
+         model: Quickshell.screens
+         LazyLoader {
+             required property ShellScreen modelData
+-            active: SystemInfo.wallpaperDisplay.length > 0 && Quickshell.env("MODESTY_PREVIEW") !== "1"
++            active: false // disabled: SKWD-Wall (skwd-paper) manages the Niri background layer
+             Wallpaper.Wallpaper { screen: modelData }
+         }
+     }
+@@ -45,7 +49,21 @@ ShellRoot {
          target: "island"
          function action(name:string):void {Bindings.trigger(name);}
          function open(panel: string): void { IslandState.openMenu(panel); }
@@ -3792,7 +5447,7 @@ index f27ec6d..785be8f 100644
          function close(): void { IslandState.closeMenu(); }
          function hello(): void { if(!Session.isLocked()){CanvasState.close();IslandState.closeMenu();Context.show("welcome","","",0);} }
          function lock(): void { Session.lock(false); }
-@@ -54,6 +70,16 @@ ShellRoot {
+@@ -54,6 +72,16 @@ ShellRoot {
          function geometry(): string { return JSON.stringify(Object.assign(island.surface.diagnostics(), {fullscreen:island.fullscreen,hiddenByFullscreen:island.hiddenByFullscreen})); }
          function tray(index: int): void { if(Tray.items[index])Tray.show(Tray.items[index]); }
          function status(): string { return IslandState.state; }
@@ -3809,7 +5464,7 @@ index f27ec6d..785be8f 100644
          function health(): string { return JSON.stringify({ preview: SystemInfo.preview, compatibility: Quickshell.env("MODESTY_COMPAT") === "1", lockStateSource: "native", locked: Session.isLocked(), secure: Session.secure, authenticationVerified: Session.authenticationVerified, policyAgent: Authorization.registered, wifiAvailable: Wireless.available, bluetoothAvailable: Radio.available, error: SystemInfo.error }); }
      }
      IpcHandler {
-@@ -63,7 +89,25 @@ ShellRoot {
+@@ -63,7 +91,33 @@ ShellRoot {
          function close(): void { CanvasState.close(); }
          function search(query: string): void { CanvasState.show(); commandCanvas.search(query); }
          function scope(name: string): void { if(commandCanvas.modes.some(mode => mode.id === name)) commandCanvas.setScope(name); }
@@ -3824,6 +5479,14 @@ index f27ec6d..785be8f 100644
 +        function open(): void { shortcutReference.open(); }
 +        function close(): void { shortcutReference.close(); }
 +        function reload(): void { shortcutReference.reload(); }
++    }
++    IpcHandler {
++        target: "switcher"
++        function next(): void { windowSwitcher.openWithStep(1); }
++        function prev(): void { windowSwitcher.openWithStep(-1); }
++        function confirm(): void { windowSwitcher.confirm(); }
++        function cancel(): void { windowSwitcher.cancel(); }
++        function status(): string { return windowSwitcher.status(); }
 +    }
 +    IpcHandler {
 +        target: "shell"

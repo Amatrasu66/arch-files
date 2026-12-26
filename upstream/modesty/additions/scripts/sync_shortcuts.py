@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Centralized Shortcut Registry Generator & Synchronizer
-Parses active Niri configuration, Modesty bindings, and installed applications
-(Kitty, Brave, Thunar, Fuzzel, Zsh, Antigravity) to produce a single source of truth.
+Parses active Niri configuration (including recent-windows switcher binds), Modesty
+bindings, and installed applications (Kitty, Brave, Luciole, SKWD-Wall, Fuzzel, Zsh,
+Neovim, Antigravity) to produce a single source of truth.
 """
 
 import json
@@ -55,6 +56,22 @@ def normalize_key(key: str) -> list[str]:
             result.append("Enter")
         elif p == "Escape":
             result.append("Esc")
+        elif p == "grave":
+            result.append("`")
+        elif p == "Page_Down":
+            result.append("PgDn")
+        elif p == "Page_Up":
+            result.append("PgUp")
+        elif p == "WheelScrollDown":
+            result.append("Wheel Down")
+        elif p == "WheelScrollUp":
+            result.append("Wheel Up")
+        elif p == "WheelScrollRight":
+            result.append("Wheel Right")
+        elif p == "WheelScrollLeft":
+            result.append("Wheel Left")
+        elif p == "XF86AudioMicMute":
+            result.append("Mic Mute")
         elif p.startswith("XF86Audio"):
             result.append(p.replace("XF86Audio", "Audio "))
         elif p.startswith("XF86MonBrightness"):
@@ -63,6 +80,37 @@ def normalize_key(key: str) -> list[str]:
             result.append(p)
     return result
 
+def _extract_brace_block(text: str, open_brace_idx: int) -> str:
+    """Return contents inside balanced braces starting at open_brace_idx."""
+    depth = 0
+    in_str = False
+    escaped = False
+    for i in range(open_brace_idx, len(text)):
+        ch = text[i]
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_brace_idx + 1:i]
+    return ""
+
+def _find_section_body(text: str, name: str) -> str:
+    """Find top-level `<name> { ... }` block body, ignoring commented lines."""
+    for m in re.finditer(rf"^{re.escape(name)}\s*\{{", text, re.MULTILINE):
+        return _extract_brace_block(text, m.end() - 1)
+    return ""
+
 def parse_niri_binds():
     """Extract binds directly from ~/.config/niri/config.kdl."""
     shortcuts = []
@@ -70,14 +118,47 @@ def parse_niri_binds():
         return shortcuts
 
     text = NIRI_CONFIG.read_text()
-    binds_match = re.search(r"binds\s*\{(.*)\}", text, re.DOTALL)
-    if not binds_match:
-        return shortcuts
 
-    binds_text = binds_match.group(1)
-    
     # Pattern to match bind definitions
     pattern = r"^\s*([A-Za-z0-9_+-]+)(?:\s+allow-when-locked=[a-z]+)?(?:\s+allow-inhibiting=[a-z]+)?(?:\s+repeat=[a-z]+)?(?:\s+cooldown-ms=\d+)?(?:\s+hotkey-overlay-title=(?:\"([^\"]*)\"|null))?\s*\{\s*([^}]+)\s*\}"
+
+    # Native niri recent-windows switcher binds (nested inside recent-windows { binds { ... } })
+    rw_body = _find_section_body(text, "recent-windows")
+    rw_binds_match = re.search(r"^\s*binds\s*\{", rw_body, re.MULTILINE)
+    if rw_binds_match:
+        rw_binds_text = _extract_brace_block(rw_body, rw_binds_match.end() - 1)
+        rw_map = {
+            "next-window;": ("Switch Window Forward", "Cycles forward through recent windows with live GPU previews (native niri switcher)", "Niri Window Management"),
+            "previous-window;": ("Switch Window Backward", "Cycles backward through recent windows with live GPU previews (native niri switcher)", "Niri Window Management"),
+            'next-window filter="app-id";': ("Next Window (Same App)", "Cycles forward through windows of the same application (grave / backtick)", "Niri Window Management"),
+            'previous-window filter="app-id";': ("Previous Window (Same App)", "Cycles backward through windows of the same application (grave / backtick)", "Niri Window Management"),
+        }
+        for line in rw_binds_text.splitlines():
+            m = re.match(pattern, line)
+            if not m:
+                continue
+            key, title, cmd = m.groups()
+            key = key.strip()
+            cmd = cmd.strip()
+            keys_list = normalize_key(key)
+            name, desc, cat = rw_map.get(cmd, (title or cmd.rstrip(";"), f"Trigger: {cmd}", "Niri Window Management"))
+            slug = re.sub(r"[^a-z0-9]+", "_", cmd.lower()).strip("_")
+            shortcuts.append({
+                "id": f"niri.recent_windows.{slug}",
+                "keys": keys_list,
+                "action": name,
+                "description": desc,
+                "category": cat,
+                "application": "Niri",
+                "scope": "global",
+                "source": "Niri configuration (recent-windows)",
+                "verified": True,
+                "enabled": True
+            })
+
+    binds_text = _find_section_body(text, "binds")
+    if not binds_text:
+        return shortcuts
 
     action_map = {
         "show-hotkey-overlay;": ("Show Niri Hotkey Overlay", "Displays Niri internal keyboard shortcut cheat sheet", "System & Desktop"),
@@ -99,6 +180,12 @@ def parse_niri_binds():
         "focus-monitor-right;": ("Focus Monitor Right", "Moves focus to the monitor on the right", "Niri Window Management"),
         "focus-monitor-down;": ("Focus Monitor Down", "Moves focus to the monitor below", "Niri Window Management"),
         "focus-monitor-up;": ("Focus Monitor Up", "Moves focus to the monitor above", "Niri Window Management"),
+        "move-column-to-monitor-left;": ("Move Column to Monitor Left", "Transfers the focused column to the monitor on the left", "Niri Window Management"),
+        "move-column-to-monitor-right;": ("Move Column to Monitor Right", "Transfers the focused column to the monitor on the right", "Niri Window Management"),
+        "move-column-to-monitor-down;": ("Move Column to Monitor Down", "Transfers the focused column to the monitor below", "Niri Window Management"),
+        "move-column-to-monitor-up;": ("Move Column to Monitor Up", "Transfers the focused column to the monitor above", "Niri Window Management"),
+        "switch-preset-window-height;": ("Cycle Window Height", "Cycles focused window height through preset heights", "Niri Window Management"),
+        "reset-window-height;": ("Reset Window Height", "Resets focused window height to automatic default", "Niri Window Management"),
         "focus-workspace-down;": ("Next Workspace Down", "Navigates to the workspace directly below", "Workspaces"),
         "focus-workspace-up;": ("Previous Workspace Up", "Navigates to the workspace directly above", "Workspaces"),
         "move-column-to-workspace-down;": ("Move Column Down", "Moves the active column to the workspace below", "Workspaces"),
@@ -271,14 +358,74 @@ def parse_niri_binds():
             })
             continue
 
-        if "spawn \"swaylock\"" in cmd:
+        if "lock-session" in cmd or "spawn \"swaylock\"" in cmd:
             shortcuts.append({
-                "id": "system.lock.swaylock",
+                "id": "system.lock.modesty",
                 "keys": keys_list,
-                "action": "Lock Screen (Swaylock)",
-                "description": "Locks the current Wayland session securely",
+                "action": "Lock Screen (Modesty)",
+                "description": "Locks the Wayland session with Modesty's native lock screen (ext-session-lock-v1)",
                 "category": "Power & Session",
-                "application": "System",
+                "application": "Modesty",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "niri-kill-focused-app" in cmd:
+            shortcuts.append({
+                "id": "niri.action.force_quit_app",
+                "keys": keys_list,
+                "action": "Force Quit Focused App",
+                "description": "Terminates the focused window's process completely so it cannot linger in the background",
+                "category": "Niri Window Management",
+                "application": "Niri",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "skwd-wall-open" in cmd and "slices" in cmd:
+            shortcuts.append({
+                "id": "skwd.picker.slices",
+                "keys": keys_list,
+                "action": "SKWD-Wall Picker (Slices)",
+                "description": "Opens or toggles the SKWD-Wall v2 slice wallpaper picker",
+                "category": "Display & Brightness",
+                "application": "SKWD-Wall",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "skwd-wall-open" in cmd and "sandy" in cmd:
+            shortcuts.append({
+                "id": "skwd.picker.radial",
+                "keys": keys_list,
+                "action": "SKWD-Wall Picker (Radial Wheel)",
+                "description": "Opens or toggles the SKWD-Wall v2 radial wheel wallpaper picker",
+                "category": "Display & Brightness",
+                "application": "SKWD-Wall",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "exec orca" in cmd:
+            shortcuts.append({
+                "id": "system.accessibility.orca",
+                "keys": keys_list,
+                "action": "Toggle Screen Reader (Orca)",
+                "description": "Starts or stops the Orca screen reader (rebound from Super+Alt+S)",
+                "category": "System & Desktop",
+                "application": "Orca",
                 "scope": "global",
                 "source": "Niri configuration",
                 "verified": True,
@@ -325,6 +472,36 @@ def parse_niri_binds():
                 "description": "Toggles mute for the active audio output sink",
                 "category": "Media & Audio",
                 "application": "PipeWire",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" in cmd:
+            shortcuts.append({
+                "id": "audio.mic.mute",
+                "keys": keys_list,
+                "action": "Mute Microphone",
+                "description": "Toggles mute for the active audio input microphone",
+                "category": "Media & Audio",
+                "application": "PipeWire",
+                "scope": "global",
+                "source": "Niri configuration",
+                "verified": True,
+                "enabled": True
+            })
+            continue
+
+        if "playerctl stop" in cmd:
+            shortcuts.append({
+                "id": "media.playback.stop",
+                "keys": keys_list,
+                "action": "Stop Media",
+                "description": "Stops playback on the active MPRIS media player",
+                "category": "Media & Audio",
+                "application": "Media",
                 "scope": "global",
                 "source": "Niri configuration",
                 "verified": True,
@@ -410,9 +587,8 @@ def parse_niri_binds():
         # 6. Lookup in known action map
         if cmd in action_map:
             name, desc, cat = action_map[cmd]
-            action_id_suffix = cmd.replace(';', '').replace(' ', '_').replace('"', '')
             shortcuts.append({
-                "id": f"niri.action.{action_id_suffix}",
+                "id": f"niri.action.{cmd.replace(';', '').replace(' ', '_').replace('\"', '')}",
                 "keys": keys_list,
                 "action": name,
                 "description": desc,
@@ -869,76 +1045,594 @@ def get_application_shortcuts():
             "enabled": True
         },
 
-        # Thunar File Manager
+        # Luciole File Manager (replaces Thunar & hidden GNOME Files)
         {
-            "id": "thunar.new_tab",
+            "id": "luciole.new_tab",
             "keys": ["Ctrl", "T"],
-            "action": "New Folder Tab",
-            "description": "Opens a new tab in active Thunar window",
+            "action": "New Tab",
+            "description": "Opens a new folder tab in the active Luciole window",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
             "verified": True,
             "enabled": True
         },
         {
-            "id": "thunar.new_window",
+            "id": "luciole.close_tab",
+            "keys": ["Ctrl", "W"],
+            "action": "Close Tab",
+            "description": "Closes the current tab in Luciole",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.duplicate_tab",
+            "keys": ["Ctrl", "Shift", "D"],
+            "action": "Duplicate Tab",
+            "description": "Opens a duplicate of the current tab",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.reopen_tab",
+            "keys": ["Ctrl", "Shift", "T"],
+            "action": "Reopen Closed Tab",
+            "description": "Restores the most recently closed tab",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.next_tab",
+            "keys": ["Ctrl", "Tab"],
+            "action": "Next Tab",
+            "description": "Switches to the next tab (also Ctrl+PgDn)",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.prev_tab",
+            "keys": ["Ctrl", "Shift", "Tab"],
+            "action": "Previous Tab",
+            "description": "Switches to the previous tab (also Ctrl+PgUp)",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.goto_tab",
+            "keys": ["Alt", "1–9"],
+            "action": "Go to Tab (1–9)",
+            "description": "Jumps directly to tab 1–8; Alt+9 selects the last tab",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.new_window",
             "keys": ["Ctrl", "N"],
-            "action": "New Thunar Window",
-            "description": "Opens a new file manager window",
+            "action": "New Window",
+            "description": "Opens a new Luciole file manager window",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
             "verified": True,
             "enabled": True
         },
         {
-            "id": "thunar.location_bar",
+            "id": "luciole.close_window",
+            "keys": ["Ctrl", "Shift", "W"],
+            "action": "Close Window",
+            "description": "Closes the active Luciole window",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.quit",
+            "keys": ["Ctrl", "Q"],
+            "action": "Quit Luciole",
+            "description": "Exits Luciole and closes all open windows",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.location_bar",
             "keys": ["Ctrl", "L"],
             "action": "Edit Location Path",
-            "description": "Focuses path bar to type target directory",
+            "description": "Focuses the address bar to enter a folder path or URI",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
             "verified": True,
             "enabled": True
         },
         {
-            "id": "thunar.search",
+            "id": "luciole.search",
             "keys": ["Ctrl", "F"],
             "action": "Search Files",
-            "description": "Searches files within current directory",
+            "description": "Searches files recursively (also Ctrl+K)",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
             "verified": True,
             "enabled": True
         },
         {
-            "id": "thunar.toggle_hidden",
+            "id": "luciole.view_grid",
+            "keys": ["Ctrl", "1"],
+            "action": "Grid View",
+            "description": "Switches folder display to thumbnail grid view",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.view_list",
+            "keys": ["Ctrl", "2"],
+            "action": "List View",
+            "description": "Switches folder display to detailed list view",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.view_columns",
+            "keys": ["Ctrl", "3"],
+            "action": "Miller Columns View",
+            "description": "Switches folder display to side-by-side Miller columns",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.toggle_hidden",
             "keys": ["Ctrl", "H"],
             "action": "Toggle Hidden Files",
             "description": "Shows or hides dotfiles and hidden folders",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
             "verified": True,
             "enabled": True
         },
         {
-            "id": "thunar.properties",
-            "keys": ["Alt", "Enter"],
-            "action": "Item Properties",
-            "description": "Displays permissions and size properties for item",
+            "id": "luciole.toggle_sidebar",
+            "keys": ["F9"],
+            "action": "Toggle Sidebar",
+            "description": "Shows or hides the places and folder tree sidebar",
             "category": "File Manager",
-            "application": "Thunar",
+            "application": "Luciole",
             "scope": "application",
-            "source": "Thunar documentation",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.toggle_preview",
+            "keys": ["F8"],
+            "action": "Toggle Preview Pane",
+            "description": "Shows or hides the side file preview pane",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.quick_preview",
+            "keys": ["Space"],
+            "action": "Quick Preview",
+            "description": "Opens the Quick Look preview overlay for the selected file",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole documentation",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.split_view",
+            "keys": ["F3"],
+            "action": "Toggle Split View",
+            "description": "Splits the window to browse two folders side by side",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.switch_pane",
+            "keys": ["F6"],
+            "action": "Switch Split Pane / Area",
+            "description": "Moves focus between split panes and UI areas",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.close_pane",
+            "keys": ["Ctrl", "Alt", "W"],
+            "action": "Close Split Pane",
+            "description": "Closes the focused pane in split view",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.open_new_tab",
+            "keys": ["Ctrl", "Enter"],
+            "action": "Open Folder in New Tab",
+            "description": "Opens the selected folder in a new tab",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.open_bg_tab",
+            "keys": ["Ctrl", "Shift", "Enter"],
+            "action": "Open in Background Tab",
+            "description": "Opens the selected folder in a new background tab",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.open_other_pane",
+            "keys": ["Ctrl", "Alt", "Enter"],
+            "action": "Open in Other Split Pane",
+            "description": "Opens the selected folder in the opposite split pane",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.admin_access",
+            "keys": ["Alt", "Shift", "Enter"],
+            "action": "Open as Administrator",
+            "description": "Opens the selected or current folder with administrator access",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.parent_folder",
+            "keys": ["Alt", "Up"],
+            "action": "Parent Folder",
+            "description": "Navigates up to the parent directory",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.home_folder",
+            "keys": ["Alt", "Home"],
+            "action": "Home Folder",
+            "description": "Jumps directly to your Home directory",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.refresh",
+            "keys": ["F5"],
+            "action": "Refresh Folder",
+            "description": "Reloads the current folder listing",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.create_folder",
+            "keys": ["Ctrl", "Shift", "N"],
+            "action": "Create Folder",
+            "description": "Creates a new folder in the current directory",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.create_file",
+            "keys": ["Ctrl", "Alt", "N"],
+            "action": "Create File",
+            "description": "Creates a new empty file in the current directory",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.copy_path",
+            "keys": ["Ctrl", "Alt", "C"],
+            "action": "Copy File Path",
+            "description": "Copies the selected item's filesystem path to clipboard",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.copy_uri",
+            "keys": ["Ctrl", "Alt", "U"],
+            "action": "Copy File URI",
+            "description": "Copies the selected item's file:// URI to clipboard",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.move_to_trash",
+            "keys": ["Delete"],
+            "action": "Move to Trash",
+            "description": "Moves selected items to Trash (prompts if Trash unavailable)",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole documentation",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.delete_permanently",
+            "keys": ["Shift", "Delete"],
+            "action": "Delete Permanently",
+            "description": "Deletes selected items permanently without using Trash",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.select_all",
+            "keys": ["Ctrl", "A"],
+            "action": "Select All",
+            "description": "Selects all items in the current folder",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.invert_selection",
+            "keys": ["Ctrl", "Shift", "I"],
+            "action": "Invert Selection",
+            "description": "Swaps selected and unselected items",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.select_pattern",
+            "keys": ["Ctrl", "S"],
+            "action": "Select by Pattern",
+            "description": "Selects items matching a filename pattern",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.undo",
+            "keys": ["Ctrl", "Z"],
+            "action": "Undo File Action",
+            "description": "Undoes the most recent file operation",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.redo",
+            "keys": ["Ctrl", "Shift", "Z"],
+            "action": "Redo File Action",
+            "description": "Redoes the last undone file operation",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.zoom",
+            "keys": ["Ctrl", "0"],
+            "action": "Reset Zoom",
+            "description": "Resets icon/thumbnail zoom (Ctrl+= zoom in, Ctrl+- zoom out)",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.context_menu",
+            "keys": ["Shift", "F10"],
+            "action": "Context Menu",
+            "description": "Opens the context menu for the focused item",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.fullscreen",
+            "keys": ["F11"],
+            "action": "Toggle Fullscreen",
+            "description": "Toggles fullscreen mode for Luciole",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.settings",
+            "keys": ["Ctrl", ","],
+            "action": "Luciole Settings",
+            "description": "Opens Luciole preferences and keybind editor",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "luciole.shortcuts",
+            "keys": ["F1"],
+            "action": "Luciole Keyboard Shortcuts",
+            "description": "Opens Luciole's built-in keyboard shortcut list",
+            "category": "File Manager",
+            "application": "Luciole",
+            "scope": "application",
+            "source": "Luciole 1.2.0",
+            "verified": True,
+            "enabled": True
+        },
+
+        # SKWD-Wall Radial Wheel Picker (in-picker navigation)
+        {
+            "id": "skwd.radial.prev",
+            "keys": ["Up"],
+            "action": "Previous Wallpaper (Radial)",
+            "description": "Rotates radial wheel backward (also Left or K)",
+            "category": "Display & Brightness",
+            "application": "SKWD-Wall",
+            "scope": "application",
+            "source": "skwd-wall-v2 radial-wheel/shell.qml",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "skwd.radial.next",
+            "keys": ["Down"],
+            "action": "Next Wallpaper (Radial)",
+            "description": "Rotates radial wheel forward (also Right or J)",
+            "category": "Display & Brightness",
+            "application": "SKWD-Wall",
+            "scope": "application",
+            "source": "skwd-wall-v2 radial-wheel/shell.qml",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "skwd.radial.apply",
+            "keys": ["Enter"],
+            "action": "Apply Wallpaper (Radial)",
+            "description": "Applies the highlighted wallpaper from the radial wheel (also Space)",
+            "category": "Display & Brightness",
+            "application": "SKWD-Wall",
+            "scope": "application",
+            "source": "skwd-wall-v2 radial-wheel/shell.qml",
+            "verified": True,
+            "enabled": True
+        },
+        {
+            "id": "skwd.radial.dismiss",
+            "keys": ["Esc"],
+            "action": "Dismiss Radial Wheel",
+            "description": "Closes the SKWD-Wall radial wheel picker without changing wallpaper (also Q)",
+            "category": "Display & Brightness",
+            "application": "SKWD-Wall",
+            "scope": "application",
+            "source": "skwd-wall-v2 radial-wheel/shell.qml",
             "verified": True,
             "enabled": True
         },

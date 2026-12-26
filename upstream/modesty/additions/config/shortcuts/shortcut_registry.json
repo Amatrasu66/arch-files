@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-11-09T11:42:45Z",
-  "total": 298,
+  "generatedAt": "2026-12-25T12:00:38Z",
+  "total": 348,
   "categories": [
     "System & Desktop",
     "Niri Window Management",
@@ -126,16 +126,16 @@
       "enabled": true
     },
     {
-      "id": "niri.action.show-hotkey-overlay",
+      "id": "system.accessibility.orca",
       "keys": [
         "Super",
-        "Shift",
-        "/"
+        "Alt",
+        "O"
       ],
-      "action": "Show Niri Hotkey Overlay",
-      "description": "Displays Niri internal keyboard shortcut cheat sheet",
+      "action": "Toggle Screen Reader (Orca)",
+      "description": "Starts or stops the Orca screen reader (rebound from Super+Alt+S)",
       "category": "System & Desktop",
-      "application": "Niri",
+      "application": "Orca",
       "scope": "global",
       "source": "Niri configuration",
       "verified": true,
@@ -158,6 +158,22 @@
     },
     {
       "id": "modesty.shortcuts.toggle",
+      "keys": [
+        "Super",
+        "Shift",
+        "/"
+      ],
+      "action": "Universal Shortcut Reference",
+      "description": "Opens the interactive keyboard shortcut reference center",
+      "category": "System & Desktop",
+      "application": "Modesty",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "modesty.shortcuts.toggle_super_k",
       "keys": [
         "Super",
         "K"
@@ -310,6 +326,23 @@
       "enabled": true
     },
     {
+      "id": "niri.action.switch-preset-window-height",
+      "keys": [
+        "Super",
+        "Ctrl",
+        "Shift",
+        "R"
+      ],
+      "action": "Cycle Window Height",
+      "description": "Cycles focused window height through preset heights",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "niri.action.set-column-width_+10%",
       "keys": [
         "Super",
@@ -402,10 +435,10 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-column-left_super_wheelscrollleft",
+      "id": "niri.action.focus-column-left_super_wheel left",
       "keys": [
         "Super",
-        "WheelScrollLeft"
+        "Wheel Left"
       ],
       "action": "Focus Column Left",
       "description": "Moves keyboard and window focus to the left column",
@@ -417,11 +450,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-column-left_super_shift_wheelscrollup",
+      "id": "niri.action.focus-column-left_super_shift_wheel up",
       "keys": [
         "Super",
         "Shift",
-        "WheelScrollUp"
+        "Wheel Up"
       ],
       "action": "Focus Column Left",
       "description": "Moves keyboard and window focus to the left column",
@@ -463,10 +496,10 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-column-right_super_wheelscrollright",
+      "id": "niri.action.focus-column-right_super_wheel right",
       "keys": [
         "Super",
-        "WheelScrollRight"
+        "Wheel Right"
       ],
       "action": "Focus Column Right",
       "description": "Moves keyboard and window focus to the right column",
@@ -478,11 +511,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-column-right_super_shift_wheelscrolldown",
+      "id": "niri.action.focus-column-right_super_shift_wheel down",
       "keys": [
         "Super",
         "Shift",
-        "WheelScrollDown"
+        "Wheel Down"
       ],
       "action": "Focus Column Right",
       "description": "Moves keyboard and window focus to the right column",
@@ -697,6 +730,22 @@
       "enabled": true
     },
     {
+      "id": "niri.action.force_quit_app",
+      "keys": [
+        "Super",
+        "Shift",
+        "Q"
+      ],
+      "action": "Force Quit Focused App",
+      "description": "Terminates the focused window's process completely so it cannot linger in the background",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "niri.action.fullscreen-window",
       "keys": [
         "Super",
@@ -705,39 +754,6 @@
       ],
       "action": "Fullscreen Window",
       "description": "Toggles true borderless fullscreen display for the window",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Super_Alt_L",
-      "keys": [
-        "Super",
-        "Alt",
-        "L"
-      ],
-      "action": "Lock the Screen (Modesty)",
-      "description": "Trigger: spawn \"lock-session\";",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Super_Alt_Shift_L",
-      "keys": [
-        "Super",
-        "Alt",
-        "Shift",
-        "L"
-      ],
-      "action": "Lock the Screen (Modesty)",
-      "description": "Trigger: spawn \"lock-session\";",
       "category": "Niri Window Management",
       "application": "Niri",
       "scope": "global",
@@ -808,11 +824,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-left_super_ctrl_wheelscrollleft",
+      "id": "niri.action.move-column-left_super_ctrl_wheel left",
       "keys": [
         "Super",
         "Ctrl",
-        "WheelScrollLeft"
+        "Wheel Left"
       ],
       "action": "Move Column Left",
       "description": "Shifts the focused column one step to the left",
@@ -824,12 +840,12 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-left_super_ctrl_shift_wheelscrollup",
+      "id": "niri.action.move-column-left_super_ctrl_shift_wheel up",
       "keys": [
         "Super",
         "Ctrl",
         "Shift",
-        "WheelScrollUp"
+        "Wheel Up"
       ],
       "action": "Move Column Left",
       "description": "Shifts the focused column one step to the left",
@@ -873,11 +889,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-right_super_ctrl_wheelscrollright",
+      "id": "niri.action.move-column-right_super_ctrl_wheel right",
       "keys": [
         "Super",
         "Ctrl",
-        "WheelScrollRight"
+        "Wheel Right"
       ],
       "action": "Move Column Right",
       "description": "Shifts the focused column one step to the right",
@@ -889,12 +905,12 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-right_super_ctrl_shift_wheelscrolldown",
+      "id": "niri.action.move-column-right_super_ctrl_shift_wheel down",
       "keys": [
         "Super",
         "Ctrl",
         "Shift",
-        "WheelScrollDown"
+        "Wheel Down"
       ],
       "action": "Move Column Right",
       "description": "Shifts the focused column one step to the right",
@@ -914,6 +930,142 @@
       ],
       "action": "Move Column to End",
       "description": "Moves the focused column to the end of the workspace",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-down",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "Down"
+      ],
+      "action": "Move Column to Monitor Down",
+      "description": "Transfers the focused column to the monitor below",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-down_super_shift_ctrl_j",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "J"
+      ],
+      "action": "Move Column to Monitor Down",
+      "description": "Transfers the focused column to the monitor below",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-left",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "Left"
+      ],
+      "action": "Move Column to Monitor Left",
+      "description": "Transfers the focused column to the monitor on the left",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-left_super_shift_ctrl_h",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "H"
+      ],
+      "action": "Move Column to Monitor Left",
+      "description": "Transfers the focused column to the monitor on the left",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-right",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "Right"
+      ],
+      "action": "Move Column to Monitor Right",
+      "description": "Transfers the focused column to the monitor on the right",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-right_super_shift_ctrl_l",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "L"
+      ],
+      "action": "Move Column to Monitor Right",
+      "description": "Transfers the focused column to the monitor on the right",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-up",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "Up"
+      ],
+      "action": "Move Column to Monitor Up",
+      "description": "Transfers the focused column to the monitor above",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.move-column-to-monitor-up_super_shift_ctrl_k",
+      "keys": [
+        "Super",
+        "Shift",
+        "Ctrl",
+        "K"
+      ],
+      "action": "Move Column to Monitor Up",
+      "description": "Transfers the focused column to the monitor above",
       "category": "Niri Window Management",
       "application": "Niri",
       "scope": "global",
@@ -1002,6 +1154,53 @@
       "enabled": true
     },
     {
+      "id": "niri.recent_windows.next_window_filter_app_id",
+      "keys": [
+        "Alt",
+        "`"
+      ],
+      "action": "Next Window (Same App)",
+      "description": "Cycles forward through windows of the same application (grave / backtick)",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration (recent-windows)",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.recent_windows.previous_window_filter_app_id",
+      "keys": [
+        "Alt",
+        "Shift",
+        "`"
+      ],
+      "action": "Previous Window (Same App)",
+      "description": "Cycles backward through windows of the same application (grave / backtick)",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration (recent-windows)",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.reset-window-height",
+      "keys": [
+        "Super",
+        "Ctrl",
+        "R"
+      ],
+      "action": "Reset Window Height",
+      "description": "Resets focused window height to automatic default",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "niri.action.set-column-width_-10%",
       "keys": [
         "Super",
@@ -1029,6 +1228,37 @@
       "application": "Niri",
       "scope": "global",
       "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.recent_windows.previous_window",
+      "keys": [
+        "Alt",
+        "Shift",
+        "Tab"
+      ],
+      "action": "Switch Window Backward",
+      "description": "Cycles backward through recent windows with live GPU previews (native niri switcher)",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration (recent-windows)",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.recent_windows.next_window",
+      "keys": [
+        "Alt",
+        "Tab"
+      ],
+      "action": "Switch Window Forward",
+      "description": "Cycles forward through recent windows with live GPU previews (native niri switcher)",
+      "category": "Niri Window Management",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration (recent-windows)",
       "verified": true,
       "enabled": true
     },
@@ -1071,219 +1301,6 @@
       ],
       "action": "Toggle Window Overview",
       "description": "Zoomed-out grid view of all active workspaces and windows",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_Down",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "Down"
-      ],
-      "action": "move-column-to-monitor-down",
-      "description": "Trigger: move-column-to-monitor-down;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_J",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "J"
-      ],
-      "action": "move-column-to-monitor-down",
-      "description": "Trigger: move-column-to-monitor-down;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_Left",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "Left"
-      ],
-      "action": "move-column-to-monitor-left",
-      "description": "Trigger: move-column-to-monitor-left;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_H",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "H"
-      ],
-      "action": "move-column-to-monitor-left",
-      "description": "Trigger: move-column-to-monitor-left;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_Right",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "Right"
-      ],
-      "action": "move-column-to-monitor-right",
-      "description": "Trigger: move-column-to-monitor-right;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_L",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "L"
-      ],
-      "action": "move-column-to-monitor-right",
-      "description": "Trigger: move-column-to-monitor-right;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_Up",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "Up"
-      ],
-      "action": "move-column-to-monitor-up",
-      "description": "Trigger: move-column-to-monitor-up;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Shift_Ctrl_K",
-      "keys": [
-        "Super",
-        "Shift",
-        "Ctrl",
-        "K"
-      ],
-      "action": "move-column-to-monitor-up",
-      "description": "Trigger: move-column-to-monitor-up;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Ctrl_R",
-      "keys": [
-        "Super",
-        "Ctrl",
-        "R"
-      ],
-      "action": "reset-window-height",
-      "description": "Trigger: reset-window-height;",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Super_Alt_S",
-      "keys": [
-        "Super",
-        "Alt",
-        "S"
-      ],
-      "action": "spawn-sh \"pkill orca || exec orca\"",
-      "description": "Trigger: spawn-sh \"pkill orca || exec orca\";",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.XF86AudioStop",
-      "keys": [
-        "Audio Stop"
-      ],
-      "action": "spawn-sh \"playerctl stop\"",
-      "description": "Trigger: spawn-sh \"playerctl stop\";",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.XF86AudioMicMute",
-      "keys": [
-        "Audio MicMute"
-      ],
-      "action": "spawn-sh \"wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle\"",
-      "description": "Trigger: spawn-sh \"wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle\";",
-      "category": "Niri Window Management",
-      "application": "Niri",
-      "scope": "global",
-      "source": "Niri configuration",
-      "verified": true,
-      "enabled": true
-    },
-    {
-      "id": "niri.bind.Mod_Ctrl_Shift_R",
-      "keys": [
-        "Super",
-        "Ctrl",
-        "Shift",
-        "R"
-      ],
-      "action": "switch-preset-window-height",
-      "description": "Trigger: switch-preset-window-height;",
       "category": "Niri Window Management",
       "application": "Niri",
       "scope": "global",
@@ -1431,7 +1448,7 @@
       "keys": [
         "Super",
         "Ctrl",
-        "Page_Down"
+        "PgDn"
       ],
       "action": "Move Column Down",
       "description": "Moves the active column to the workspace below",
@@ -1459,11 +1476,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-to-workspace-down_super_ctrl_wheelscrolldown",
+      "id": "niri.action.move-column-to-workspace-down_super_ctrl_wheel down",
       "keys": [
         "Super",
         "Ctrl",
-        "WheelScrollDown"
+        "Wheel Down"
       ],
       "action": "Move Column Down",
       "description": "Moves the active column to the workspace below",
@@ -1479,7 +1496,7 @@
       "keys": [
         "Super",
         "Ctrl",
-        "Page_Up"
+        "PgUp"
       ],
       "action": "Move Column Up",
       "description": "Moves the active column to the workspace above",
@@ -1507,11 +1524,11 @@
       "enabled": true
     },
     {
-      "id": "niri.action.move-column-to-workspace-up_super_ctrl_wheelscrollup",
+      "id": "niri.action.move-column-to-workspace-up_super_ctrl_wheel up",
       "keys": [
         "Super",
         "Ctrl",
-        "WheelScrollUp"
+        "Wheel Up"
       ],
       "action": "Move Column Up",
       "description": "Moves the active column to the workspace above",
@@ -1670,7 +1687,7 @@
       "id": "niri.action.focus-workspace-down",
       "keys": [
         "Super",
-        "Page_Down"
+        "PgDn"
       ],
       "action": "Next Workspace Down",
       "description": "Navigates to the workspace directly below",
@@ -1697,10 +1714,10 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-workspace-down_super_wheelscrolldown",
+      "id": "niri.action.focus-workspace-down_super_wheel down",
       "keys": [
         "Super",
-        "WheelScrollDown"
+        "Wheel Down"
       ],
       "action": "Next Workspace Down",
       "description": "Navigates to the workspace directly below",
@@ -1715,7 +1732,7 @@
       "id": "niri.action.focus-workspace-up",
       "keys": [
         "Super",
-        "Page_Up"
+        "PgUp"
       ],
       "action": "Previous Workspace Up",
       "description": "Navigates to the workspace directly above",
@@ -1727,10 +1744,10 @@
       "enabled": true
     },
     {
-      "id": "niri.action.focus-workspace-up_super_wheelscrollup",
+      "id": "niri.action.focus-workspace-up_super_wheel up",
       "keys": [
         "Super",
-        "WheelScrollUp"
+        "Wheel Up"
       ],
       "action": "Previous Workspace Up",
       "description": "Navigates to the workspace directly above",
@@ -1746,7 +1763,7 @@
       "keys": [
         "Super",
         "Shift",
-        "Page_Down"
+        "PgDn"
       ],
       "action": "Shift Workspace Down",
       "description": "Swaps the current workspace down in the workspace list",
@@ -1778,7 +1795,7 @@
       "keys": [
         "Super",
         "Shift",
-        "Page_Up"
+        "PgUp"
       ],
       "action": "Shift Workspace Up",
       "description": "Swaps the current workspace up in the workspace list",
@@ -1841,7 +1858,7 @@
       "id": "modesty.island.settings",
       "keys": [
         "Super",
-        "Shift",
+        "Alt",
         "S"
       ],
       "action": "Modesty Settings",
@@ -2008,6 +2025,20 @@
       "enabled": true
     },
     {
+      "id": "audio.mic.mute",
+      "keys": [
+        "Mic Mute"
+      ],
+      "action": "Mute Microphone",
+      "description": "Toggles mute for the active audio input microphone",
+      "category": "Media & Audio",
+      "application": "PipeWire",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "media.playback.next",
       "keys": [
         "Audio Next"
@@ -2066,6 +2097,20 @@
       "enabled": true
     },
     {
+      "id": "media.playback.stop",
+      "keys": [
+        "Audio Stop"
+      ],
+      "action": "Stop Media",
+      "description": "Stops playback on the active MPRIS media player",
+      "category": "Media & Audio",
+      "application": "Media",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "audio.volume.down",
       "keys": [
         "Audio LowerVolume"
@@ -2090,6 +2135,20 @@
       "application": "PipeWire",
       "scope": "global",
       "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "skwd.radial.apply",
+      "keys": [
+        "Enter"
+      ],
+      "action": "Apply Wallpaper (Radial)",
+      "description": "Applies the highlighted wallpaper from the radial wheel (also Space)",
+      "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "application",
+      "source": "skwd-wall-v2 radial-wheel/shell.qml",
       "verified": true,
       "enabled": true
     },
@@ -2122,6 +2181,20 @@
       "enabled": true
     },
     {
+      "id": "skwd.radial.dismiss",
+      "keys": [
+        "Esc"
+      ],
+      "action": "Dismiss Radial Wheel",
+      "description": "Closes the SKWD-Wall radial wheel picker without changing wallpaper (also Q)",
+      "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "application",
+      "source": "skwd-wall-v2 radial-wheel/shell.qml",
+      "verified": true,
+      "enabled": true
+    },
+    {
       "id": "modesty.island.display",
       "keys": [
         "Super",
@@ -2138,15 +2211,92 @@
       "enabled": true
     },
     {
-      "id": "modesty.island.wallpapers",
+      "id": "skwd.radial.next",
+      "keys": [
+        "Down"
+      ],
+      "action": "Next Wallpaper (Radial)",
+      "description": "Rotates radial wheel forward (also Right or J)",
+      "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "application",
+      "source": "skwd-wall-v2 radial-wheel/shell.qml",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "skwd.radial.prev",
+      "keys": [
+        "Up"
+      ],
+      "action": "Previous Wallpaper (Radial)",
+      "description": "Rotates radial wheel backward (also Left or K)",
+      "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "application",
+      "source": "skwd-wall-v2 radial-wheel/shell.qml",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "skwd.picker.radial",
+      "keys": [
+        "Super",
+        "Ctrl",
+        "W"
+      ],
+      "action": "SKWD-Wall Picker (Radial Wheel)",
+      "description": "Opens or toggles the SKWD-Wall v2 radial wheel wallpaper picker",
+      "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "skwd.picker.slices",
       "keys": [
         "Super",
         "Alt",
         "W"
       ],
-      "action": "Wallpaper Selector",
-      "description": "Opens the carousel wallpaper switcher in the Dynamic Island",
+      "action": "SKWD-Wall Picker (Slices)",
+      "description": "Opens or toggles the SKWD-Wall v2 slice wallpaper picker",
       "category": "Display & Brightness",
+      "application": "SKWD-Wall",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "system.lock.modesty",
+      "keys": [
+        "Super",
+        "Alt",
+        "L"
+      ],
+      "action": "Lock Screen (Modesty)",
+      "description": "Locks the Wayland session with Modesty's native lock screen (ext-session-lock-v1)",
+      "category": "Power & Session",
+      "application": "Modesty",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "system.lock.modesty_super_alt_shift_l",
+      "keys": [
+        "Super",
+        "Alt",
+        "Shift",
+        "L"
+      ],
+      "action": "Lock Screen (Modesty)",
+      "description": "Locks the Wayland session with Modesty's native lock screen (ext-session-lock-v1)",
+      "category": "Power & Session",
       "application": "Modesty",
       "scope": "global",
       "source": "Niri configuration",
@@ -4472,82 +4622,615 @@
       "enabled": true
     },
     {
-      "id": "thunar.location_bar",
+      "id": "luciole.close_pane",
+      "keys": [
+        "Ctrl",
+        "Alt",
+        "W"
+      ],
+      "action": "Close Split Pane",
+      "description": "Closes the focused pane in split view",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.close_tab",
+      "keys": [
+        "Ctrl",
+        "W"
+      ],
+      "action": "Close Tab",
+      "description": "Closes the current tab in Luciole",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.close_window",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "W"
+      ],
+      "action": "Close Window",
+      "description": "Closes the active Luciole window",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.context_menu",
+      "keys": [
+        "Shift",
+        "F10"
+      ],
+      "action": "Context Menu",
+      "description": "Opens the context menu for the focused item",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.copy_path",
+      "keys": [
+        "Ctrl",
+        "Alt",
+        "C"
+      ],
+      "action": "Copy File Path",
+      "description": "Copies the selected item's filesystem path to clipboard",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.copy_uri",
+      "keys": [
+        "Ctrl",
+        "Alt",
+        "U"
+      ],
+      "action": "Copy File URI",
+      "description": "Copies the selected item's file:// URI to clipboard",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.create_file",
+      "keys": [
+        "Ctrl",
+        "Alt",
+        "N"
+      ],
+      "action": "Create File",
+      "description": "Creates a new empty file in the current directory",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.create_folder",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "N"
+      ],
+      "action": "Create Folder",
+      "description": "Creates a new folder in the current directory",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.delete_permanently",
+      "keys": [
+        "Shift",
+        "Delete"
+      ],
+      "action": "Delete Permanently",
+      "description": "Deletes selected items permanently without using Trash",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.duplicate_tab",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "D"
+      ],
+      "action": "Duplicate Tab",
+      "description": "Opens a duplicate of the current tab",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.location_bar",
       "keys": [
         "Ctrl",
         "L"
       ],
       "action": "Edit Location Path",
-      "description": "Focuses path bar to type target directory",
+      "description": "Focuses the address bar to enter a folder path or URI",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
     {
-      "id": "thunar.properties",
+      "id": "luciole.goto_tab",
       "keys": [
         "Alt",
-        "Enter"
+        "1\u20139"
       ],
-      "action": "Item Properties",
-      "description": "Displays permissions and size properties for item",
+      "action": "Go to Tab (1\u20139)",
+      "description": "Jumps directly to tab 1\u20138; Alt+9 selects the last tab",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
     {
-      "id": "thunar.new_tab",
+      "id": "luciole.view_grid",
+      "keys": [
+        "Ctrl",
+        "1"
+      ],
+      "action": "Grid View",
+      "description": "Switches folder display to thumbnail grid view",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.home_folder",
+      "keys": [
+        "Alt",
+        "Home"
+      ],
+      "action": "Home Folder",
+      "description": "Jumps directly to your Home directory",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.invert_selection",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "I"
+      ],
+      "action": "Invert Selection",
+      "description": "Swaps selected and unselected items",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.view_list",
+      "keys": [
+        "Ctrl",
+        "2"
+      ],
+      "action": "List View",
+      "description": "Switches folder display to detailed list view",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.shortcuts",
+      "keys": [
+        "F1"
+      ],
+      "action": "Luciole Keyboard Shortcuts",
+      "description": "Opens Luciole's built-in keyboard shortcut list",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.settings",
+      "keys": [
+        "Ctrl",
+        ","
+      ],
+      "action": "Luciole Settings",
+      "description": "Opens Luciole preferences and keybind editor",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.view_columns",
+      "keys": [
+        "Ctrl",
+        "3"
+      ],
+      "action": "Miller Columns View",
+      "description": "Switches folder display to side-by-side Miller columns",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.move_to_trash",
+      "keys": [
+        "Delete"
+      ],
+      "action": "Move to Trash",
+      "description": "Moves selected items to Trash (prompts if Trash unavailable)",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole documentation",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.new_tab",
       "keys": [
         "Ctrl",
         "T"
       ],
-      "action": "New Folder Tab",
-      "description": "Opens a new tab in active Thunar window",
+      "action": "New Tab",
+      "description": "Opens a new folder tab in the active Luciole window",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
     {
-      "id": "thunar.new_window",
+      "id": "luciole.new_window",
       "keys": [
         "Ctrl",
         "N"
       ],
-      "action": "New Thunar Window",
-      "description": "Opens a new file manager window",
+      "action": "New Window",
+      "description": "Opens a new Luciole file manager window",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
     {
-      "id": "thunar.search",
+      "id": "luciole.next_tab",
+      "keys": [
+        "Ctrl",
+        "Tab"
+      ],
+      "action": "Next Tab",
+      "description": "Switches to the next tab (also Ctrl+PgDn)",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.open_new_tab",
+      "keys": [
+        "Ctrl",
+        "Enter"
+      ],
+      "action": "Open Folder in New Tab",
+      "description": "Opens the selected folder in a new tab",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.admin_access",
+      "keys": [
+        "Alt",
+        "Shift",
+        "Enter"
+      ],
+      "action": "Open as Administrator",
+      "description": "Opens the selected or current folder with administrator access",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.open_bg_tab",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "Enter"
+      ],
+      "action": "Open in Background Tab",
+      "description": "Opens the selected folder in a new background tab",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.open_other_pane",
+      "keys": [
+        "Ctrl",
+        "Alt",
+        "Enter"
+      ],
+      "action": "Open in Other Split Pane",
+      "description": "Opens the selected folder in the opposite split pane",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.parent_folder",
+      "keys": [
+        "Alt",
+        "Up"
+      ],
+      "action": "Parent Folder",
+      "description": "Navigates up to the parent directory",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.prev_tab",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "Tab"
+      ],
+      "action": "Previous Tab",
+      "description": "Switches to the previous tab (also Ctrl+PgUp)",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.quick_preview",
+      "keys": [
+        "Space"
+      ],
+      "action": "Quick Preview",
+      "description": "Opens the Quick Look preview overlay for the selected file",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole documentation",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.quit",
+      "keys": [
+        "Ctrl",
+        "Q"
+      ],
+      "action": "Quit Luciole",
+      "description": "Exits Luciole and closes all open windows",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.redo",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "Z"
+      ],
+      "action": "Redo File Action",
+      "description": "Redoes the last undone file operation",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.refresh",
+      "keys": [
+        "F5"
+      ],
+      "action": "Refresh Folder",
+      "description": "Reloads the current folder listing",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.reopen_tab",
+      "keys": [
+        "Ctrl",
+        "Shift",
+        "T"
+      ],
+      "action": "Reopen Closed Tab",
+      "description": "Restores the most recently closed tab",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.zoom",
+      "keys": [
+        "Ctrl",
+        "0"
+      ],
+      "action": "Reset Zoom",
+      "description": "Resets icon/thumbnail zoom (Ctrl+= zoom in, Ctrl+- zoom out)",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.search",
       "keys": [
         "Ctrl",
         "F"
       ],
       "action": "Search Files",
-      "description": "Searches files within current directory",
+      "description": "Searches files recursively (also Ctrl+K)",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
     {
-      "id": "thunar.toggle_hidden",
+      "id": "luciole.select_all",
+      "keys": [
+        "Ctrl",
+        "A"
+      ],
+      "action": "Select All",
+      "description": "Selects all items in the current folder",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.select_pattern",
+      "keys": [
+        "Ctrl",
+        "S"
+      ],
+      "action": "Select by Pattern",
+      "description": "Selects items matching a filename pattern",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.switch_pane",
+      "keys": [
+        "F6"
+      ],
+      "action": "Switch Split Pane / Area",
+      "description": "Moves focus between split panes and UI areas",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.fullscreen",
+      "keys": [
+        "F11"
+      ],
+      "action": "Toggle Fullscreen",
+      "description": "Toggles fullscreen mode for Luciole",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.toggle_hidden",
       "keys": [
         "Ctrl",
         "H"
@@ -4555,9 +5238,66 @@
       "action": "Toggle Hidden Files",
       "description": "Shows or hides dotfiles and hidden folders",
       "category": "File Manager",
-      "application": "Thunar",
+      "application": "Luciole",
       "scope": "application",
-      "source": "Thunar documentation",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.toggle_preview",
+      "keys": [
+        "F8"
+      ],
+      "action": "Toggle Preview Pane",
+      "description": "Shows or hides the side file preview pane",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.toggle_sidebar",
+      "keys": [
+        "F9"
+      ],
+      "action": "Toggle Sidebar",
+      "description": "Shows or hides the places and folder tree sidebar",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.split_view",
+      "keys": [
+        "F3"
+      ],
+      "action": "Toggle Split View",
+      "description": "Splits the window to browse two folders side by side",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "luciole.undo",
+      "keys": [
+        "Ctrl",
+        "Z"
+      ],
+      "action": "Undo File Action",
+      "description": "Undoes the most recent file operation",
+      "category": "File Manager",
+      "application": "Luciole",
+      "scope": "application",
+      "source": "Luciole 1.2.0",
       "verified": true,
       "enabled": true
     },
@@ -4578,6 +5318,22 @@
     },
     {
       "id": "niri.action.screenshot",
+      "keys": [
+        "Super",
+        "Shift",
+        "S"
+      ],
+      "action": "Take Screenshot (Interactive)",
+      "description": "Interactive screenshot selection tool",
+      "category": "Screenshots & Utilities",
+      "application": "Niri",
+      "scope": "global",
+      "source": "Niri configuration",
+      "verified": true,
+      "enabled": true
+    },
+    {
+      "id": "niri.action.screenshot_print",
       "keys": [
         "Print"
       ],

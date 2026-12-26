@@ -26,6 +26,17 @@ deploy_services() {
             safe_link "$u" "$USER_SYSTEMD_DIR/$base"
         fi
     done
+
+    # WirePlumber drop-in rules
+    if [[ -d "$CONFIGS_DIR/audio/wireplumber" ]]; then
+        mkdir -p "$XDG_CONFIG_HOME/wireplumber/wireplumber.conf.d"
+        for wp in "$CONFIGS_DIR"/audio/wireplumber/*.conf; do
+            if [[ -f "$wp" ]]; then
+                base=$(basename "$wp")
+                safe_link "$wp" "$XDG_CONFIG_HOME/wireplumber/wireplumber.conf.d/$base"
+            fi
+        done
+    fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

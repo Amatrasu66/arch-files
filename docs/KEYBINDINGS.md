@@ -9,11 +9,12 @@ All keybindings are centralized in Niri (`~/.config/niri/config.kdl`) using `Mod
 | `Mod + D` / `Mod + Space` | Application Launcher | `fuzzel` |
 | `Mod + A` | Modesty App Launcher | `quickshell ipc call island toggle launcher` |
 | `Mod + Shift + Space` | Universal Command Canvas | `quickshell ipc call canvas toggle` |
-| `Mod + K` / `Mod + Shift + K` | Shortcut Reference | `quickshell ipc call shortcuts toggle` |
+| `Mod + Shift + /` (`Mod + ?`) | Universal Shortcut Reference | `quickshell ipc call shortcuts toggle` |
 | `Mod + I` | Toggle Dynamic Island | `quickshell ipc call island toggle island` |
 | `Mod + B` | Bluetooth Menu | `quickshell ipc call island toggle bluetooth` |
 | `Mod + Shift + W` | Wi-Fi Menu | `quickshell ipc call island toggle wifi` |
-| `Mod + Alt + W` | Wallpaper Selector | `quickshell ipc call island toggle wallpapers` |
+| `Mod + Alt + W` | SKWD-Wall Picker (Slices) | `skwd-wall-open slices` |
+| `Mod + Ctrl + W` | SKWD-Wall Picker (Radial Wheel) | `skwd-wall-open sandy` |
 | `Mod + Shift + A` | Audio Controls | `quickshell ipc call island toggle sound` |
 | `Mod + Shift + D` | Display Controls | `quickshell ipc call island toggle display` |
 | `Mod + N` | Notification Center | `quickshell ipc call island toggle notifhistory` |
@@ -22,8 +23,8 @@ All keybindings are centralized in Niri (`~/.config/niri/config.kdl`) using `Mod
 | `Mod + Alt + S` | System Settings | `quickshell ipc call island toggle settings` |
 | `Mod + Shift + C` | Calendar View | `quickshell ipc call island toggle calendar` |
 | `Mod + Shift + M` | Media Player Card | `quickshell ipc call island toggle media` |
-| `Mod + V` | Clipboard History | `/home/amatrasu/.local/bin/modesty-clipboard` |
-| `Super + Alt + L` | Lock Screen | `/home/amatrasu/.local/bin/lock-session` |
+| `Mod + V` | Clipboard History | `modesty-clipboard` |
+| `Super + Alt + L` | Lock Screen | `lock-session` |
 
 ## Window & Column Navigation
 | Shortcut | Action |
@@ -35,6 +36,9 @@ All keybindings are centralized in Niri (`~/.config/niri/config.kdl`) using `Mod
 | `Mod + Shift + H` / `Left` | Move column left |
 | `Mod + Shift + L` / `Right` | Move column right |
 | `Mod + Q` | Close focused window |
+| `Mod + Shift + Q` | Force quit focused app process (`niri-kill-focused-app`) |
+| `Alt + Tab` / `Alt + Shift + Tab` | Native Niri recent-windows switcher (next / previous) |
+| `Alt + \`` / `Alt + Shift + \`` | Native Niri recent-windows switcher (same app-id) |
 | `Mod + R` | Switch preset column width (1/3, 1/2, 2/3) |
 | `Mod + F` | Maximize window column |
 | `Mod + Shift + F` | Fullscreen window |

@@ -8,11 +8,21 @@
 | **Zsh** | `~/.zshrc` | `configs/shell/zshrc` | Shell | Customized | Fast interactive shell, history, fzf, autosuggestions | `zsh`, `fzf` | No | No |
 | **Bash** | `~/.bashrc` | `configs/shell/bashrc` | Shell | Customized | Fallback shell configuration & environment | `bash` | No | No |
 | **Git** | `~/.gitconfig` | `configs/shell/gitconfig.template` | INI | Sanitized Template | Git author name and email | `git` | No | Yes (User credentials sanitized) |
-| **Brave** | `~/.config/brave-flags.conf` | `configs/browsers/brave-flags.conf` | Conf | Customized | VA-API hardware video decode on Wayland | `brave-bin` | Yes (Intel VA-API) | No |
-| **MIME** | `~/.config/mimeapps.list` | `configs/browsers/mimeapps.list` | Desktop | Customized | Default applications for HTTP, markdown, directory | Core desktop | No | No |
-| **Thunar** | `~/.config/Thunar/uca.xml` | `configs/file-manager/uca.xml` | XML | Customized | Custom right-click actions in Thunar file manager | `thunar` | No | No |
-| **Thunar Accels** | `~/.config/Thunar/accels.scm` | `configs/file-manager/accels.scm` | Scheme | Customized | Keyboard shortcuts for Thunar | `thunar` | No | No |
-| **Swaylock** | `~/.config/swaylock/config` | `configs/lockscreen/swaylock.conf` | Conf | Customized | Standby screen locker indicator rings & colors | `swaylock` | No | No |
+| **Brave** | `~/.config/brave-flags.conf` | `configs/browsers/brave-flags.conf` | Conf | Customized | Safe Wayland Ozone & dark-mode flags for Skylake HD 520 | `brave-bin` | Yes (Intel Skylake) | No |
+| **Chrome** | `~/.config/chrome-flags.conf` | `configs/browsers/chrome-flags.conf` | Conf | Customized | Wayland Ozone and IME flags | `google-chrome` | No | No |
+| **Electron** | `~/.config/electron-flags.conf` | `configs/browsers/electron-flags.conf` | Conf | Customized | Wayland Ozone and IME flags for Electron apps | Electron apps | No | No |
+| **MIME** | `~/.config/mimeapps.list` | `configs/browsers/mimeapps.list` | Desktop | Customized | Default applications (`luciole`, `brave`, `antigravity-app`, `alma`, etc.) | Core desktop | No | No |
+| **Nautilus Hide** | `~/.local/share/applications/org.gnome.Nautilus.desktop` | `configs/file-manager/org.gnome.Nautilus.desktop` | Desktop | Customized | Hides Nautilus desktop entry in favor of Luciole | `luciole` | No | No |
+| **Thunar** | `~/.config/Thunar/uca.xml` | `configs/file-manager/uca.xml` | XML | Preserved | Historical Thunar custom right-click actions | `thunar` | No | No |
+| **Thunar Accels** | `~/.config/Thunar/accels.scm` | `configs/file-manager/accels.scm` | Scheme | Preserved | Historical Thunar keyboard shortcuts | `thunar` | No | No |
+| **Neovim** | `~/.config/nvim/` | `configs/nvim/` | Lua/JSON | Customized | LazyVim IDE config, Catppuccin Mocha, LSP/Mason, snippets | `neovim` | No | No |
+| **Environment (Luciole)** | `~/.config/environment.d/20-luciole-portal.conf` | `configs/misc/environment.d/20-luciole-portal.conf` | Conf | Customized | Sets `GTK_USE_PORTAL=1` for Luciole file chooser | `luciole` | No | No |
+| **XDG Portals** | `~/.config/xdg-desktop-portal/{niri-,}portals.conf` | `configs/misc/xdg-desktop-portal/{niri-,}portals.conf` | Conf | Customized | Portal backend routing (`FileChooser=luciole`, GNOME capture) | `xdg-desktop-portal` | No | No |
+| **WirePlumber BT** | `~/.config/wireplumber/wireplumber.conf.d/51-disable-bt-autoswitch.conf` | `configs/audio/wireplumber/51-disable-bt-autoswitch.conf` | Conf | Customized | Disables mSBC SCO while keeping HFP/HSP active for Intel 7265 | `wireplumber` | Yes (Intel 7265) | No |
+| **Force Quit** | `~/.local/bin/niri-kill-focused-app` | `configs/misc/bin/niri-kill-focused-app` | Python | Customized | Terminates focused Niri window process (`Mod+Shift+Q`) | `niri`, `python` | No | No |
+| **SKWD Prep Missing** | `~/.local/bin/skwd-prepare-missing` | `configs/wallpaper/bin/skwd-prepare-missing` | Python | Customized | Prepares missing drawing and studio-vector wallpaper assets | `skwd-wall-v2-bin` | No | No |
+| **SKWD Path/Service** | `~/.config/systemd/user/skwd-prepare-missing.{path,service}` | `configs/wallpaper/systemd/skwd-prepare-missing.{path,service}` | Systemd | Customized | Watches `~/Pictures/Wallpapers` for new images | `systemd` | No | No |
+| **Swaylock** | `~/.config/swaylock/config` | `configs/lockscreen/swaylock.conf` | Conf | Customized | Standby screen locker using `skwd-wall-v2` lockscreen image | `swaylock` | No | No |
 | **Lock Session** | `~/.local/bin/lock-session` | `configs/lockscreen/lock-session.sh` | Shell | Customized | Modesty Dynamic Island lockscreen IPC trigger | `quickshell` | No | No |
 | **GTK 3** | `~/.config/gtk-3.0/settings.ini` | `configs/gtk/gtk3-settings.ini` | INI | Customized | GTK 3 theme, dark mode, icons, fonts | `gtk3` | No | No |
 | **GTK 4** | `~/.config/gtk-4.0/settings.ini` | `configs/gtk/gtk4-settings.ini` | INI | Customized | GTK 4 theme, dark mode, icons, fonts | `gtk4` | No | No |

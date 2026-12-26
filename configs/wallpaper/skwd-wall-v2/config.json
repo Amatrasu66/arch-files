@@ -7,7 +7,7 @@
       "cornersSame": true,
       "displayMode": "slices",
       "expandedWidth": 600.0,
-      "lastAppliedKey": "static:crane.png",
+      "lastAppliedKey": "static:wallhaven-5ykdq8.png",
       "loopAround": true,
       "roundCorners": true,
       "savedLayouts": [
@@ -48,12 +48,11 @@
     "autoPrepare": true,
     "device": "cpu",
     "durationMs": 2200,
-    "enabled": false,
+    "enabled": true,
     "ink": "plain",
     "onBattery": true,
     "pack": "/home/amatrasu/.local/share/skwd-wall-v2/models/drawing/pack.json",
-    "paperColor": "f1eee5",
-    "inkColor": "#2f5fd0"
+    "paperColor": "f1eee5"
   },
   "filterBar": {
     "show": {
@@ -312,7 +311,7 @@
     "style": "vibrant"
   },
   "transition": {
-    "durationMs": 1500,
+    "durationMs": 750,
     "enabled": true,
     "family": "fade",
     "fps": 45,

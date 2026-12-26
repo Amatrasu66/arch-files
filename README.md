@@ -39,7 +39,7 @@ Designed for automated inspection and deployment by human users or autonomous AI
 * **100% Path Portability**: Zero hardcoded user directories. All configurations and user systemd service units dynamically adapt to `$PATH`, `$USER_HOME`, and `%h`.
 * **Declarative Profiles**: Three distinct deployment profiles (`default`, `minimal`, `development`) tailored for varying workflow and hardware needs.
 * **Modular Execution**: 13 independently executable deployment modules with dry-run verification and automatic collision handling.
-* **Modesty Dynamic Island Integration**: Complete automated pipeline for upstream cloning, commit pinning (`690af8b`), patch application (`modesty-customizations.patch`), and integration of 11 custom components.
+* **Modesty Dynamic Island Integration**: Complete automated pipeline for upstream cloning, commit pinning (`690af8b`), patch application (`modesty-customizations.patch`, 51 modified files), and integration of 14 custom components.
 * **Zero-Risk Rollback**: Automatic pre-deployment snapshots and SHA256-verified rollback tools ensure that existing setups can be restored safely.
 
 ---
@@ -72,24 +72,25 @@ The desktop environment combines Niri's infinite scrollable tiling strip with Mo
 * **Compositor**: **Niri 26.04**
   * Infinite horizontal scrollable tiling strip.
   * Windows open in columns; columns can be resized, stacked, or expanded dynamically.
-  * Custom focus ring styled in Catppuccin Mauve (`#cba6f7`) with smooth CSS animations.
+  * Custom frosted warm-mocha focus ring gradient, glassmorphic rules, and native `recent-windows` Alt+Tab previews.
 * **Desktop Shell**: **Modesty** (powered by **QuickShell / QtQuick / QML**)
   * Collapsed pill idle state dynamically expanding on hover or events.
   * Control Center submenus: Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), Sound (`pipewire`/`wireplumber`), Display scaling, and Power controls.
-  * AI Agent Pill module (`AiAgentPill.qml`) with real-time status reporting (`ai-agent-status.py`).
-  * Unified shortcut synchronization service (`sync_shortcuts.py`) mapping active Niri keybindings into an on-screen reference modal (`ShortcutReference.qml`).
+  * Custom modules: `AiAgentPill.qml`, `BatteryPill.qml`, `Keycap.qml`, `WindowSwitcher.qml`, and `ShortcutReference.qml` (`sync_shortcuts.py`).
 * **Terminal**: **Kitty 0.49**
-  * Glassmorphism with `background_opacity 0.82` and `background_blur 1`.
+  * Glassmorphism with `background_opacity 0.82`, `background_blur 1`, and `transparent_background_colors` for dark-grey tool blocks.
   * Catppuccin Mocha color scheme with custom cursor trails.
-* **Application Launcher**: **Fuzzel 1.15** & Modesty Command Canvas.
-* **Audio Stack**: **PipeWire 1.6** with WirePlumber, PulseAudio bridge, ALSA compatibility, and Cava audio visualizer.
-* **Lock Screen & Security**: **Swaylock** with Wayland session lock protocol (`ext-session-lock-v1`) and custom wallpaper backdrop.
+* **Application Launcher**: **Fuzzel 1.15** (translucent glassmorphism) & Modesty Command Canvas.
+* **Wallpaper**: **SKWD-Wall v2** (`skwd-walld`) with curated transitions, `skwd-prepare-missing` watcher, and radial wheel.
+* **Audio Stack**: **PipeWire 1.6** with WirePlumber (`51-disable-bt-autoswitch.conf` for Intel 7265 HFP/HSP stability), PulseAudio bridge, ALSA compatibility, and Cava audio visualizer.
+* **Lock Screen & Security**: **Swaylock** with `skwd-wall-v2` lockscreen image and Wayland session lock protocol (`ext-session-lock-v1`).
 * **Session Inactivity Management**: Multi-tier idle policy:
   * 10 minutes: Lock session via Swaylock.
   * 1 hour: System suspend.
   * 6 hours: Clean system poweroff.
-* **File Management**: **Thunar 4.20** with custom user actions (open in terminal, compress) and GTK styling.
-* **Default Web Browser**: **Brave Browser** with hardware VA-API video decoding flags and Wayland Ozone flags enabled.
+* **File Management**: **Luciole** as default file manager and XDG `FileChooser` portal (`GTK_USE_PORTAL=1`), with Nautilus hidden (Thunar config preserved historically).
+* **Editor**: **Neovim (LazyVim)** in Catppuccin Mocha (`configs/nvim/`) with LSP/Mason tooling and snippets.
+* **Default Web Browser**: **Brave Browser** with safe Skylake Wayland Ozone flags (plus `chrome-flags.conf` and `electron-flags.conf`).
 
 ---
 
@@ -138,8 +139,11 @@ arch-files/
 │   ├── gtk/                   # GTK 3 & 4 Catppuccin themes + 68 symbolic SVG icons
 │   ├── shell/                 # Zsh, Bash configurations, and gitconfig template
 │   ├── lockscreen/            # Swaylock configuration & lock-session helper
-│   ├── file-manager/          # Thunar custom actions and accelerators
-│   ├── browsers/              # Brave flags (hardware VA-API) & MIME associations
+│   ├── file-manager/          # Nautilus hide override + historical Thunar configs
+│   ├── browsers/              # Brave, Chrome, Electron Wayland flags & MIME associations
+│   ├── audio/                 # WirePlumber Bluetooth drop-in config
+│   ├── nvim/                  # Neovim LazyVim config, plugins, and snippets
+│   ├── wallpaper/             # SKWD-Wall v2 scripts, units, and QML overlays
 │   └── misc/                  # Environment.d, XDG portals, systemd units, helper binaries
 ├── packages/                  # Machine-readable package groups & inventories
 ├── profiles/                  # Machine-readable profile manifests (default, minimal, development)
@@ -173,13 +177,13 @@ arch-files/
 | **Desktop Shell** | None (pure window manager) | Modesty (Dynamic Island QuickShell)| Modesty (Dynamic Island QuickShell)|
 | **Terminal** | Kitty | Kitty | Kitty |
 | **Launcher** | Fuzzel | Fuzzel + Modesty App Launcher | Fuzzel + Modesty App Launcher |
-| **File Manager** | None (CLI tools) | Thunar (XFCE) + custom actions | Thunar (XFCE) + custom actions |
+| **File Manager** | None (CLI tools) | Luciole (+ Nautilus hidden) | Luciole (+ Nautilus hidden) |
 | **Web Browser** | None | Brave Browser (`brave-bin`) | Brave, Helium, and Zen Browsers |
 | **Lock Screen** | None | Swaylock + Modesty PAM lockscreen | Swaylock + Modesty PAM lockscreen |
 | **Power Management**| None | Swayidle + Inactivity Manager | Swayidle + Inactivity Manager |
 | **Appearance** | Minimal defaults | Catppuccin Mocha GTK3/4 + SVGs | Catppuccin Mocha GTK3/4 + SVGs |
 | **Development Suite**| Git | Git + `gitconfig.template` | Full toolchain (Node, Android, VS Code, Neovim) |
-| **Total Packages** | **37 packages** | **77 packages** | **83 packages** |
+| **Total Packages** | **37 packages** | **93 packages** | **117 packages** |
 | **Enabled Modules** | **6 modules** | **12 modules** | **13 modules** |
 
 *For complete package lists and module details, see [docs/PROFILES.md](docs/PROFILES.md).*
@@ -341,7 +345,7 @@ To completely remove all managed symlinks without deleting your personal unmanag
 
 This project builds upon exceptional open-source software and themes:
 
-* **Modesty**: Created by [Sandeep Bist](https://github.com/sandeepbist/Modesty) (GPL-3.0). Local patches and 11 custom additions are provided under GPL-3.0 in `upstream/modesty/`.
+* **Modesty**: Created by [Sandeep Bist](https://github.com/sandeepbist/Modesty) (GPL-3.0). Local patches and 14 custom additions are provided under GPL-3.0 in `upstream/modesty/`.
 * **Niri Compositor**: Created by [YaLTeR](https://github.com/YaLTeR/niri) (GPL-3.0).
 * **Catppuccin Theme**: Created by [Catppuccin Org](https://github.com/catppuccin/catppuccin) (MIT License) and Catppuccin GTK Theme (GPL-3.0).
 * **Kitty Terminal**: Created by [Kovid Goyal](https://github.com/kovidgoyal/kitty) (GPL-3.0).

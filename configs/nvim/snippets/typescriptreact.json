@@ -1,0 +1,151 @@
+{
+  "Next.js Page (Server Component)": {
+    "prefix": "npage",
+    "body": [
+      "interface PageProps {",
+      "  params: Promise<{ ${1:id}: string }>;",
+      "  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;",
+      "}",
+      "",
+      "export default async function ${2:Page}({ params, searchParams }: PageProps) {",
+      "  const { ${1:id} } = await params;",
+      "  return (",
+      "    <main className=\"${3:container mx-auto p-4}\">",
+      "      <h1 className=\"${4:text-2xl font-bold}\">${5:Title}</h1>",
+      "      $0",
+      "    </main>",
+      "  );",
+      "}"
+    ],
+    "description": "Next.js App Router Server Component page"
+  },
+  "Next.js Layout Component": {
+    "prefix": "nlayout",
+    "body": [
+      "import type { ReactNode } from \"react\";",
+      "",
+      "interface LayoutProps {",
+      "  children: ReactNode;",
+      "}",
+      "",
+      "export default function ${1:Root}Layout({ children }: LayoutProps) {",
+      "  return (",
+      "    <div className=\"${2:min-h-screen}\">",
+      "      $0",
+      "      {children}",
+      "    </div>",
+      "  );",
+      "}"
+    ],
+    "description": "Next.js layout component"
+  },
+  "Next.js Loading Component": {
+    "prefix": "nloading",
+    "body": [
+      "export default function ${1:Loading}() {",
+      "  return (",
+      "    <div className=\"${2:flex items-center justify-center p-8}\">",
+      "      <p>${3:Loading...}</p>",
+      "      $0",
+      "    </div>",
+      "  );",
+      "}"
+    ],
+    "description": "Next.js loading component"
+  },
+  "Next.js Error Boundary": {
+    "prefix": "nerror",
+    "body": [
+      "\"use client\";",
+      "",
+      "import { useEffect } from \"react\";",
+      "",
+      "interface ErrorProps {",
+      "  error: Error & { digest?: string };",
+      "  reset: () => void;",
+      "}",
+      "",
+      "export default function ${1:Error}({ error, reset }: ErrorProps) {",
+      "  useEffect(() => {",
+      "    console.error(error);",
+      "  }, [error]);",
+      "",
+      "  return (",
+      "    <div className=\"${2:flex flex-col items-center justify-center p-8}\">",
+      "      <h2 className=\"${3:text-xl font-semibold}\">${4:Something went wrong!}</h2>",
+      "      <button",
+      "        onClick={() => reset()}",
+      "        className=\"${5:mt-4 rounded bg-blue-600 px-4 py-2 text-white}\"",
+      "      >",
+      "        ${6:Try again}",
+      "      </button>",
+      "      $0",
+      "    </div>",
+      "  );",
+      "}"
+    ],
+    "description": "Client-side error boundary with reset handling"
+  },
+  "React Functional Component": {
+    "prefix": "rfc",
+    "body": [
+      "interface ${1:ComponentName}Props {",
+      "  ${2:children?: React.ReactNode;}",
+      "}",
+      "",
+      "export function ${1:ComponentName}({ ${3:children} }: ${1:ComponentName}Props) {",
+      "  return (",
+      "    <div className=\"${4:}\">",
+      "      $0",
+      "    </div>",
+      "  );",
+      "}"
+    ],
+    "description": "React functional component with typed Props"
+  },
+  "useState Hook": {
+    "prefix": "useS",
+    "body": [
+      "const [${1:state}, set${2:State}] = useState<${3:any}>(${4:initialState});$0"
+    ],
+    "description": "React useState hook"
+  },
+  "useEffect Hook": {
+    "prefix": "useE",
+    "body": [
+      "useEffect(() => {",
+      "  $0",
+      "}, [${1}]);"
+    ],
+    "description": "React useEffect hook"
+  },
+  "useCallback Hook": {
+    "prefix": "useC",
+    "body": [
+      "const ${1:memoizedCallback} = useCallback(",
+      "  (${2:params}) => {",
+      "    $0",
+      "  },",
+      "  [${3}],",
+      ");"
+    ],
+    "description": "React useCallback hook"
+  },
+  "useMemo Hook": {
+    "prefix": "useM",
+    "body": [
+      "const ${1:memoizedValue} = useMemo(() => {",
+      "  $0",
+      "  return ${2:value};",
+      "}, [${3}]);"
+    ],
+    "description": "React useMemo hook"
+  },
+  "useRef Hook": {
+    "prefix": "useR",
+    "body": [
+      "const ${1:ref} = useRef<${2:HTMLDivElement}>(${3:null});$0"
+    ],
+    "description": "React useRef hook"
+  }
+}

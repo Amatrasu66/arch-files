@@ -1,0 +1,31 @@
+{
+  "Flask Route": {
+    "prefix": "froute",
+    "body": [
+      "@app.route(\"${1:/path}\", methods=[\"${2:GET}\"])",
+      "def ${3:view_func}():",
+      "    ${0:return {\"message\": \"ok\"}}"
+    ],
+    "description": "Flask route and view function"
+  },
+  "Flask Application Factory": {
+    "prefix": "fapp",
+    "body": [
+      "from flask import Flask",
+      "",
+      "def create_app() -> Flask:",
+      "    app = Flask(__name__)",
+      "    $0",
+      "    return app"
+    ],
+    "description": "Flask application factory"
+  },
+  "Typed Python Method": {
+    "prefix": "defm",
+    "body": [
+      "def ${1:method_name}(self, ${2:arg}: ${3:str}) -> ${4:None}:",
+      "    ${0:pass}"
+    ],
+    "description": "Typed Python method inside a class"
+  }
+}

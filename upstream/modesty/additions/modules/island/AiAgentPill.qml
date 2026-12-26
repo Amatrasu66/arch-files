@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
@@ -19,18 +20,18 @@ Item {
     readonly property string iconName: AgentWork.appIcon || "antigravity"
     readonly property real capsuleRadius: Preferences.barHeight / 2
 
-    // Size and visibility
+    // Size and visibility — fixed compact width prevents island jitter across agent count changes
     implicitHeight: Preferences.barHeight
-    readonly property real targetWidth: active ? (agentCount > 1 ? 275 : 225) : 0
+    readonly property real targetWidth: active ? 236 : 0
     width: targetWidth
     Behavior on width {
-        NumberAnimation { duration: Tokens.reducedMotion ? 0 : 220; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Tokens.reducedMotion ? 0 : 240; easing.type: Easing.OutQuint }
     }
 
     visible: (active || expanded) && opacity > 0.01
     opacity: active || expanded ? 1.0 : 0.0
     Behavior on opacity {
-        NumberAnimation { duration: Tokens.animFast; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic }
     }
 
     // Wayland layer-shell input region
@@ -64,6 +65,16 @@ Item {
     // ==========================================
     // STATE A: COLLAPSED CAPSULE
     // ==========================================
+    RectangularShadow {
+        anchors.fill: capsuleBg
+        radius: capsuleBg.radius
+        blur: 12
+        offset.y: 3
+        color: "#75000000"
+        visible: Preferences.shadows && root.width > 0
+        cached: false
+        scale: capsuleBg.scale
+    }
     Rectangle {
         id: capsuleBg
         anchors.top: parent.top
@@ -71,30 +82,32 @@ Item {
         width: parent.width
         height: Preferences.barHeight
         radius: root.capsuleRadius
-        color: Theme.withAlpha(Theme.base, 0.88)
-        border.width: pillMouse.containsMouse || root.expanded ? 1.5 : 1
-        border.color: root.expanded ? Theme.accent : pillMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.6) : Theme.withAlpha(Theme.surface1, 0.45)
+        color: root.expanded ? "#121216" : pillMouse.containsMouse ? "#0d0d10" : "#000000"
+        border.width: 0
         antialiasing: true
+        scale: Tokens.reducedMotion ? 1.0 : (pillMouse.pressed ? 0.96 : 1.0)
+        transformOrigin: Item.Center
 
-        Behavior on border.color { ColorAnimation { duration: Tokens.animFast } }
-        Behavior on color { ColorAnimation { duration: Tokens.animFast } }
+        Behavior on scale { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 140; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
 
         RowLayout {
             id: contentRow
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
-            spacing: 7
+            anchors.leftMargin: 13
+            anchors.rightMargin: 12
+            spacing: 8
 
             // AI Application Icon
             Item {
                 Layout.preferredWidth: 18
                 Layout.preferredHeight: 18
+                Layout.alignment: Qt.AlignVCenter
                 Image {
                     id: appIcon
                     anchors.centerIn: parent
-                    width: 18
-                    height: 18
+                    width: 17
+                    height: 17
                     source: Quickshell.iconPath(root.iconName, true)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
@@ -103,7 +116,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     icon: "smart_toy"
-                    size: 17
+                    size: 16
                     color: Theme.accent
                     visible: appIcon.status !== Image.Ready
                 }
@@ -113,6 +126,7 @@ Item {
             PanelText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 40
+                Layout.alignment: Qt.AlignVCenter
                 text: root.taskTitle ? root.taskTitle : root.appName
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -123,7 +137,8 @@ Item {
             // Agent Count Badge
             Rectangle {
                 Layout.preferredHeight: 18
-                Layout.preferredWidth: countText.implicitWidth + 10
+                Layout.preferredWidth: countText.implicitWidth + 12
+                Layout.alignment: Qt.AlignVCenter
                 radius: 9
                 color: Theme.withAlpha(Theme.accent, 0.16)
                 visible: root.agentCount > 1
@@ -141,6 +156,7 @@ Item {
             AgentGlyph {
                 Layout.preferredWidth: 16
                 Layout.preferredHeight: 16
+                Layout.alignment: Qt.AlignVCenter
                 kind: root.kind
                 running: root.active
             }
@@ -149,10 +165,14 @@ Item {
             Icon {
                 Layout.preferredWidth: 14
                 Layout.preferredHeight: 14
-                icon: root.expanded ? "keyboard_arrow_up" : "keyboard_arrow_down"
+                Layout.alignment: Qt.AlignVCenter
+                icon: "keyboard_arrow_down"
                 size: 14
                 color: root.expanded ? Theme.accent : Theme.subtext
                 opacity: 0.85
+                rotation: root.expanded ? 180 : 0
+                Behavior on rotation { NumberAnimation { duration: Tokens.reducedMotion ? 0 : 220; easing.type: Easing.OutQuint } }
+                Behavior on color { ColorAnimation { duration: Tokens.animFast } }
             }
         }
 
@@ -169,32 +189,51 @@ Item {
     // ==========================================
     // STATE B: EXPANDED CARD STACK (OXYGENOS 16 LIVE ALERTS)
     // ==========================================
+    RectangularShadow {
+        anchors.fill: cardsContainer
+        radius: cardsContainer.radius
+        blur: 26
+        offset.y: 8
+        color: "#8a000000"
+        opacity: cardsContainer.opacity
+        visible: Preferences.shadows && cardsContainer.visible
+        cached: false
+    }
     Rectangle {
         id: cardsContainer
         y: Preferences.barHeight + 8
-        anchors.horizontalCenter: capsuleBg.horizontalCenter
+        x: {
+            const pw = root.parent ? root.parent.width : 1920;
+            const edge = 16 / Preferences.uiScale;
+            const desired = (pw - width) / 2 - root.x;
+            return Math.max(edge - root.x, Math.min(pw - edge - width - root.x, desired));
+        }
         width: 380
         height: Math.min(460, stackColumn.implicitHeight + 24)
         radius: 20
-        color: Theme.withAlpha(Theme.base, 0.96)
+        color: "#000000"
         border.width: 1
-        border.color: Theme.withAlpha(Theme.surface1, 0.7)
+        border.color: Theme.withAlpha(Theme.text, 0.14)
         antialiasing: true
         clip: true
 
         visible: opacity > 0.01
         opacity: root.expanded ? 1.0 : 0.0
-        scale: root.expanded ? 1.0 : 0.94
+        scale: Tokens.reducedMotion ? 1.0 : (root.expanded ? 1.0 : 0.96)
         transformOrigin: Item.Top
+        transform: Translate {
+            y: Tokens.reducedMotion ? 0 : (root.expanded ? 0 : -10)
+            Behavior on y { NumberAnimation { duration: Tokens.reducedMotion ? 0 : (root.expanded ? 240 : 140); easing.type: root.expanded ? Easing.OutQuint : Easing.OutCubic } }
+        }
 
         Behavior on opacity {
-            NumberAnimation { duration: Tokens.reducedMotion ? 0 : 200; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Tokens.reducedMotion ? 0 : (root.expanded ? 180 : 130); easing.type: Easing.OutCubic }
         }
         Behavior on scale {
-            NumberAnimation { duration: Tokens.reducedMotion ? 0 : 240; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+            NumberAnimation { duration: Tokens.reducedMotion ? 0 : (root.expanded ? 240 : 140); easing.type: root.expanded ? Easing.OutQuint : Easing.OutCubic }
         }
         Behavior on height {
-            NumberAnimation { duration: Tokens.reducedMotion ? 0 : 220; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Tokens.reducedMotion ? 0 : 220; easing.type: Easing.OutQuint }
         }
 
         ColumnLayout {
@@ -234,7 +273,7 @@ Item {
                 // Total Active Count Badge
                 Rectangle {
                     Layout.preferredHeight: 18
-                    Layout.preferredWidth: totalBadgeText.implicitWidth + 10
+                    Layout.preferredWidth: totalBadgeText.implicitWidth + 12
                     radius: 9
                     color: Theme.withAlpha(Theme.accent, 0.18)
                     PanelText {
@@ -262,7 +301,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: Theme.withAlpha(Theme.surface1, 0.4)
+                color: Theme.withAlpha(Theme.text, 0.10)
             }
 
             // Stack of Task Cards
@@ -291,9 +330,9 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: cardContent.implicitHeight + 20
                             radius: 14
-                            color: cardMouse.containsMouse ? Theme.withAlpha(Theme.surface0, 0.98) : Theme.withAlpha(Theme.surface0, 0.75)
-                            border.width: cardMouse.containsMouse ? 1.5 : 1
-                            border.color: cardMouse.containsMouse ? Theme.accent : Theme.withAlpha(Theme.surface1, 0.5)
+                            color: cardMouse.containsMouse ? "#151519" : "#0c0c0f"
+                            border.width: 1
+                            border.color: cardMouse.containsMouse ? Theme.accent : Theme.withAlpha(Theme.text, 0.10)
                             antialiasing: true
 
                             Behavior on color { ColorAnimation { duration: Tokens.animFast } }

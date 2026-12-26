@@ -1,37 +1,141 @@
 {
   "system": [
-    "base", "base-devel", "sudo", "efibootmgr", "linux", "linux-firmware",
-    "linux-lts", "mkinitcpio", "intel-ucode", "intel-media-driver",
-    "mesa", "vulkan-intel", "zram-generator", "smartmontools"
+    "base",
+    "base-devel",
+    "sudo",
+    "efibootmgr",
+    "linux",
+    "linux-firmware",
+    "linux-lts",
+    "mkinitcpio",
+    "intel-ucode",
+    "intel-media-driver",
+    "intel-gpu-tools",
+    "libva-utils",
+    "mesa",
+    "vulkan-intel",
+    "vulkan-tools",
+    "pacman-contrib",
+    "zram-generator",
+    "smartmontools",
+    "sysstat",
+    "fuse2",
+    "lib32-libxcomposite",
+    "lib32-libxcursor",
+    "lib32-libxfixes",
+    "lib32-libxinerama",
+    "lib32-libxrandr",
+    "lib32-libxrender"
   ],
   "networking_and_connectivity": [
-    "networkmanager", "wpa_supplicant", "bluez", "bluez-utils"
+    "networkmanager",
+    "wpa_supplicant",
+    "bluez",
+    "bluez-utils",
+    "tailscale"
   ],
   "audio_multimedia": [
-    "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber", "playerctl",
-    "mpv", "yt-dlp", "ffmpegthumbnailer"
+    "pipewire",
+    "pipewire-alsa",
+    "pipewire-pulse",
+    "wireplumber",
+    "playerctl",
+    "cava",
+    "mpv",
+    "yt-dlp",
+    "ffmpegthumbnailer",
+    "gpu-screen-recorder",
+    "slurp",
+    "reaper"
   ],
   "compositor_and_desktop": [
-    "niri", "quickshell", "xwayland-satellite", "swaybg", "swaylock",
-    "fuzzel", "wl-clipboard", "mako", "brightnessctl", "polkit-gnome",
-    "xdg-desktop-portal-gnome", "xdg-utils"
+    "niri",
+    "quickshell",
+    "xwayland-satellite",
+    "swaybg",
+    "swaylock",
+    "skwd-wall-v2-bin",
+    "skwd-deck-bin",
+    "skwd-paper-bin",
+    "fuzzel",
+    "wl-clipboard",
+    "mako",
+    "brightnessctl",
+    "polkit-gnome",
+    "libappindicator",
+    "plasma-browser-integration",
+    "xdg-desktop-portal-gnome",
+    "xdg-utils"
   ],
   "terminal_and_shell": [
-    "kitty", "alacritty", "zsh", "zsh-autosuggestions", "zsh-syntax-highlighting",
-    "fzf", "bat", "ripgrep", "fd", "fastfetch", "btop", "htop", "tree", "lsof", "wget", "aria2"
+    "kitty",
+    "zsh",
+    "zsh-autosuggestions",
+    "zsh-syntax-highlighting",
+    "fzf",
+    "bat",
+    "ripgrep",
+    "fd",
+    "jq",
+    "socat",
+    "fastfetch",
+    "btop",
+    "htop",
+    "tree",
+    "lsof",
+    "wget",
+    "aria2",
+    "man-db",
+    "man-pages",
+    "nano",
+    "icoutils"
   ],
   "file_management": [
-    "thunar", "tumbler", "webp-pixbuf-loader", "gvfs", "gnome-keyring", "zip", "unzip"
+    "luciole",
+    "tumbler",
+    "webp-pixbuf-loader",
+    "gvfs",
+    "gnome-keyring",
+    "zip",
+    "unzip",
+    "7zip"
   ],
   "browsers": [
-    "brave-bin", "helium-browser-bin", "zen-browser-bin", "firefox"
+    "brave-bin",
+    "helium-browser-bin",
+    "google-chrome",
+    "firefox",
+    "ladybird"
+  ],
+  "communication_and_ai_desktop": [
+    "discord",
+    "antigravity",
+    "claude-desktop",
+    "openai-codex"
+  ],
+  "virtualization": [
+    "qemu-system-x86",
+    "edk2-ovmf",
+    "virtiofsd"
   ],
   "development": [
-    "git", "lazygit", "neovim", "vim", "visual-studio-code-bin",
-    "nodejs-lts-krypton", "npm", "pnpm", "python-pipx", "uv",
-    "tree-sitter-cli", "android-tools", "android-udev", "android-studio"
+    "git",
+    "github-cli",
+    "lazygit",
+    "neovim",
+    "visual-studio-code-bin",
+    "nodejs",
+    "npm",
+    "pnpm",
+    "python-pip",
+    "python-pipx",
+    "python-virtualenv",
+    "uv",
+    "tree-sitter-cli",
+    "android-udev"
   ],
   "aur_helpers_and_tools": [
-    "yay-bin", "ani-cli"
+    "yay-bin",
+    "ani-cli"
   ]
 }

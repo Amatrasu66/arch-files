@@ -9,8 +9,9 @@ The `skwd-walld` daemon applies them; swaybg is no longer used. Packages: `skwd-
   - `skwd-transition-rotate`: cycles transitions: sketch, blue sketch, studio vector (crossfade as fallback). Before studio vector it holds the old wallpaper on screen, so the vector animation plays first and the new wallpaper shows only after it (`--hold` re-holds after a restart)
   - `skwd-radial-apply`: applies the wheel's pick and prints `APPLIED <ms> <source>` once the daemon shows it, or `TIMEOUT <ms>`
   - `skwd-studio-vector-prep`: precomputes contours for the studio-vector overlay
+  - `skwd-prepare-missing`: watches for new wallpapers and prepares missing drawing and studio-vector assets one at a time
   - `skwd-niri-border-sync`: syncs Niri border colours to the wallpaper theme
-- `systemd/*` -> `~/.config/systemd/user/` (`skwd-transition-rotate.service`, `skwd-niri-border.{path,service}`, `skwd-walld.service.d/override.conf`)
+- `systemd/*` -> `~/.config/systemd/user/` (`skwd-transition-rotate.service`, `skwd-prepare-missing.{path,service}`, `skwd-niri-border.{path,service}`, `skwd-walld.service.d/override.conf`)
 - `skwd-wall-v2/*` -> `~/.config/skwd-wall-v2/` (`config.json`, `radial-wheel/shell.qml`, `studio-vector/shell.qml`)
 - `niri/skwd-snippet.kdl`: the layer rules and keybinds (Mod+Alt+W slices, Mod+Ctrl+W radial) from `~/.config/niri/config.kdl`
 
@@ -20,4 +21,6 @@ The `skwd-walld` daemon applies them; swaybg is no longer used. Packages: `skwd-
 - **Stale runs**: when wallpapers are applied in quick succession, a run whose wallpaper was already replaced is skipped, along with its hold or play.
 - **Radial wheel**: picking a wallpaper plays a 560 ms bezier cover (`[0.16, 1, 0.3, 1]`), then runs `skwd-radial-apply`. The cover fades out over 260 ms only after `APPLIED` or `TIMEOUT`. With reduced motion, the cover animation is skipped and the reveal is a 150 ms fade.
 
-After copying: `systemctl --user daemon-reload && systemctl --user restart skwd-transition-rotate`.
+After copying: `systemctl --user daemon-reload && systemctl --user enable --now skwd-prepare-missing.path && systemctl --user restart skwd-transition-rotate`.
+
+Current `config.json` enables `drawing.enabled: true` (using the `plain` ink profile) and sets `transition.durationMs: 750`.
