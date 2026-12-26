@@ -15,6 +15,7 @@
     "shell",
     "gtk",
     "lockscreen",
+    "wallpaper",
     "file-manager",
     "browsers",
     "services",

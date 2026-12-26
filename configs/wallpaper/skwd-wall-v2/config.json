@@ -51,7 +51,7 @@
     "enabled": true,
     "ink": "plain",
     "onBattery": true,
-    "pack": "/home/amatrasu/.local/share/skwd-wall-v2/models/drawing/pack.json",
+    "pack": "__HOME__/.local/share/skwd-wall-v2/models/drawing/pack.json",
     "paperColor": "f1eee5"
   },
   "filterBar": {

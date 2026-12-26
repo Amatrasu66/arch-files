@@ -107,6 +107,8 @@ ShellRoot {
         }
     }
 
+    readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")
+
     // Give the compositor a couple of frames to present the held image.
     Timer {
         id: readyTimer
@@ -118,12 +120,12 @@ ShellRoot {
     Process {
         id: readyProc
         running: false
-        command: ["sh", "-c", "echo 1 > /home/amatrasu/.cache/skwd-wall-v2/studio-vector/ready"]
+        command: ["sh", "-c", "printf '1\\n' > \"$1/skwd-wall-v2/studio-vector/ready\"", "sh", root.cacheDir]
     }
 
     Process {
         id: activeProc
-        command: ["cat", "/home/amatrasu/.cache/skwd-wall-v2/studio-vector/active.json"]
+        command: ["cat", root.cacheDir + "/skwd-wall-v2/studio-vector/active.json"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -259,7 +261,7 @@ ShellRoot {
     Process {
         id: orphanProc
         running: false
-        command: ["sh", "-c", "test -e /home/amatrasu/.cache/skwd-wall-v2/next-is-studio-vector || ! flock -n /home/amatrasu/.cache/skwd-wall-v2/curated-rotate.lock true"]
+        command: ["sh", "-c", "test -e \"$1/skwd-wall-v2/next-is-studio-vector\" || ! flock -n \"$1/skwd-wall-v2/curated-rotate.lock\" true", "sh", root.cacheDir]
         onExited: (exitCode, exitStatus) => { if (exitCode === 0) root.lastHoldLegitMs = Date.now(); }
     }
 

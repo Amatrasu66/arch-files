@@ -19,7 +19,7 @@ overview {
     Mod+I hotkey-overlay-title="Toggle Dynamic Island (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "island"; }
     Mod+B hotkey-overlay-title="Bluetooth Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "bluetooth"; }
     Mod+Shift+W hotkey-overlay-title="Wi-Fi Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "wifi"; }
-    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "slices"; }
-    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "sandy"; }
+    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "skwd-wall-open" "slices"; }
+    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "skwd-wall-open" "sandy"; }
     Mod+Shift+A hotkey-overlay-title="Audio Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "sound"; }
     Mod+Shift+D hotkey-overlay-title="Display Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "display"; }

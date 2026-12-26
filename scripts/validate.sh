@@ -31,7 +31,7 @@ while IFS= read -r sh_file; do
         log_error "Shell syntax error: ${sh_file#$REPO_ROOT/}"
         ERRORS=$((ERRORS + 1))
     fi
-done < <(find "$REPO_ROOT/scripts" "$REPO_ROOT/configs/misc/bin" "$REPO_ROOT/configs/lockscreen" -type f \( -name "*.sh" -o \( -perm -111 ! -name "*.*" \) \))
+done < <(find "$REPO_ROOT/scripts" "$REPO_ROOT/configs/misc/bin" "$REPO_ROOT/configs/lockscreen" "$REPO_ROOT/configs/wallpaper/bin" -type f \( -name "*.sh" -o \( -perm -111 ! -name "*.*" \) \))
 
 # 2. Python Scripts Syntax Validation (python3 -m py_compile)
 log_info "2. Checking Python Scripts Syntax..."

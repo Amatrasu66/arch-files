@@ -32,6 +32,8 @@ ShellRoot {
 
     function phase(name) { console.log("radial-phase", name, Date.now()); }
 
+    readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")
+
     Process {
         id: cfgProc
         command: ["cat", Quickshell.env("HOME") + "/.config/skwd-wall-v2/config.json"]
@@ -48,7 +50,7 @@ ShellRoot {
 
     Process {
         id: colorProc
-        command: ["cat", "/home/amatrasu/.cache/skwd-wall-v2/colors.json"]
+        command: ["cat", root.cacheDir + "/skwd-wall-v2/colors.json"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

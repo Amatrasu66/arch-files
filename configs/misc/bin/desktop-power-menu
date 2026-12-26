@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ~/.local/bin/desktop-power-menu - Clean power menu using Fuzzel
+set -euo pipefail
 
-CHOICE=$(printf "⏻  Shutdown\n  Restart\n󰍃  Logout\n󰜺  Cancel" | fuzzel --dmenu --prompt="Power: " --lines=4 --width=22)
+CHOICE=$(printf "⏻  Shutdown\n  Restart\n󰍃  Logout\n󰜺  Cancel" | fuzzel --dmenu --prompt="Power: " --lines=4 --width=22 || true)
 
 case "$CHOICE" in
     *"Shutdown"*)

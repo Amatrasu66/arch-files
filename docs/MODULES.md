@@ -1,6 +1,6 @@
 # Modular Architecture & Deployment Modules
 
-`arch-files` organizes desktop configuration and setup into **13 independent deployment modules** located in [`scripts/modules/`](../scripts/modules/).
+`arch-files` organizes desktop configuration and setup into **14 independent deployment modules** located in [`scripts/modules/`](../scripts/modules/).
 
 Each module is:
 1. **Independently Executable**: Can be invoked directly (e.g. `./scripts/modules/niri.sh`).
@@ -24,6 +24,7 @@ Each module is:
 | **`shell`** | [`shell.sh`](../scripts/modules/shell.sh) | `configs/shell/` | `$USER_HOME/.zshrc`, `.bashrc`, `.bash_profile`, `.gitconfig` | Shell profiles and git configuration template |
 | **`gtk`** | [`gtk.sh`](../scripts/modules/gtk.sh) | `configs/gtk/` | `$XDG_CONFIG_HOME/gtk-3.0/`, `gtk-4.0/`, `xsettingsd/` | GTK 3 & 4 Catppuccin themes, settings.ini, and 68 symbolic SVG icons |
 | **`lockscreen`** | [`lockscreen.sh`](../scripts/modules/lockscreen.sh) | `configs/lockscreen/`, `assets/wallpapers/` | `$XDG_CONFIG_HOME/swaylock/`, `swayidle/`, `backgrounds/`, `~/.local/bin/lock-session` | Swaylock (`skwd-wall-v2` lockscreen image), swayidle, fallback wallpaper, and lock-session wrapper |
+| **`wallpaper`** | [`wallpaper.sh`](../scripts/modules/wallpaper.sh) | `configs/wallpaper/` | `$USER_HOME/.local/bin/skwd-*`, `systemd/user/skwd-*`, `$XDG_CONFIG_HOME/skwd-wall-v2/` | SKWD-Wall v2 scripts, units, drop-in, QML overlays, and initial `config.json` template render |
 | **`file-manager`**| [`file-manager.sh`](../scripts/modules/file-manager.sh) | `configs/file-manager/` | `$USER_HOME/.local/share/applications/org.gnome.Nautilus.desktop`, `$XDG_CONFIG_HOME/Thunar/` | Hides Nautilus in favor of Luciole and preserves historical Thunar configs |
 | **`browsers`** | [`browsers.sh`](../scripts/modules/browsers.sh) | `configs/browsers/` | `$XDG_CONFIG_HOME/{brave,chrome,electron}-flags.conf`, `mimeapps.list` | Safe Skylake Wayland browser/Electron flags and default MIME/URL routing |
 | **`services`** | [`services.sh`](../scripts/modules/services.sh) | `configs/misc/systemd-user/`, `configs/audio/wireplumber/` | `$XDG_CONFIG_HOME/systemd/user/`, `wireplumber/wireplumber.conf.d/` | User systemd service units and WirePlumber Bluetooth HFP/mSBC drop-in |

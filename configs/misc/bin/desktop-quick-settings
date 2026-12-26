@@ -3,22 +3,26 @@
 set -euo pipefail
 
 # Dynamic status detection
-VOL_STATUS=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || echo "Volume: N/A")
+VOL_STATUS=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || echo "")
 MUTE_FLAG=""
-if echo "$VOL_STATUS" | grep -q "MUTED"; then
+if [[ "$VOL_STATUS" == *"MUTED"* ]]; then
     MUTE_FLAG=" [MUTED]"
 fi
-VOL_NUM=$(echo "$VOL_STATUS" | awk '{print int($2 * 100)}')
-AUDIO_LABEL="󰕾  Audio Controls (${VOL_NUM}%${MUTE_FLAG})"
+if [[ -n "$VOL_STATUS" ]]; then
+    VOL_NUM=$(awk '{print int($2 * 100)"%"}' <<< "$VOL_STATUS")
+else
+    VOL_NUM="N/A"
+fi
+AUDIO_LABEL="󰕾  Audio Controls (${VOL_NUM}${MUTE_FLAG})"
 
 MAIN_MENU="󰤨  Wi-Fi Network (nmtui)
 󰂯  Bluetooth Devices (bluetoothctl)
 ${AUDIO_LABEL}
 󰍹  Display Settings (HDMI-A-1)
-  System Settings (Thunar, Niri, Themes)
+  System Settings (Luciole, Niri, Kitty)
 ⏻  Power & Session Menu"
 
-CHOICE=$(printf "%s\n" "$MAIN_MENU" | fuzzel --dmenu --prompt="Quick Settings: " --lines=6 --width=34)
+CHOICE=$(printf "%s\n" "$MAIN_MENU" | fuzzel --dmenu --prompt="Quick Settings: " --lines=6 --width=34 || true)
 
 case "$CHOICE" in
     *"Wi-Fi"*)
@@ -40,7 +44,7 @@ case "$CHOICE" in
 󰕾 Preset: 20% Volume
 󰋋 Inspect PipeWire Status (Floating)"
 
-        AUDIO_ACTION=$(printf "%s\n" "$AUDIO_OPTS" | fuzzel --dmenu --prompt="Audio Settings: " --lines=9 --width=34)
+        AUDIO_ACTION=$(printf "%s\n" "$AUDIO_OPTS" | fuzzel --dmenu --prompt="Audio Settings: " --lines=9 --width=34 || true)
         case "$AUDIO_ACTION" in
             *"Toggle Mute (TV"*)
                 wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
@@ -78,7 +82,7 @@ case "$CHOICE" in
 󰍹 Set Scale: 1.25x
 󰍹 Set Scale: 1.0x (Native 1080p)"
 
-        DISP_ACTION=$(printf "%s\n" "$DISP_OPTS" | fuzzel --dmenu --prompt="Display Settings: " --lines=4 --width=36)
+        DISP_ACTION=$(printf "%s\n" "$DISP_OPTS" | fuzzel --dmenu --prompt="Display Settings: " --lines=4 --width=36 || true)
         case "$DISP_ACTION" in
             *"View Outputs"*)
                 kitty --class floating_terminal --title "Display Configuration" -e sh -c 'niri msg outputs; echo -e "\nPress Enter to close..."; read -r _'
@@ -96,28 +100,25 @@ case "$CHOICE" in
         ;;
 
     *"System Settings"*)
-        SYS_OPTS="󰋜 File Manager Preferences (Thunar Settings - GUI)
-󰌌 Show Hotkeys & Shortcuts Overlay
+        SYS_OPTS="󰋜 Open File Manager (Luciole)
+󰌌 Open Universal Shortcut Reference
 󰘳 Edit Niri Window Manager Config (config.kdl)
-󰏘 Edit Waybar Status Bar Config
 󰄛 Edit Kitty Terminal Config"
 
-        SYS_ACTION=$(printf "%s\n" "$SYS_OPTS" | fuzzel --dmenu --prompt="System Settings: " --lines=5 --width=40)
+        SYS_ACTION=$(printf "%s\n" "$SYS_OPTS" | fuzzel --dmenu --prompt="System Settings: " --lines=4 --width=40 || true)
+        EDITOR_CMD="${EDITOR:-nvim}"
         case "$SYS_ACTION" in
-            *"Thunar Settings"*)
-                thunar-settings &
+            *"Luciole"*)
+                luciole &
                 ;;
-            *"Hotkeys"*)
-                niri msg action show-hotkey-overlay
+            *"Shortcut Reference"*)
+                quickshell ipc call shortcuts toggle
                 ;;
             *"Niri Window Manager"*)
-                kitty --class floating_terminal --title "Niri Config Editor" -e nano "$HOME/.config/niri/config.kdl"
-                ;;
-            *"Waybar"*)
-                kitty --class floating_terminal --title "Waybar Config Editor" -e nano "$HOME/.config/waybar/config.jsonc"
+                kitty --class floating_terminal --title "Niri Config Editor" -e "$EDITOR_CMD" "$HOME/.config/niri/config.kdl"
                 ;;
             *"Kitty"*)
-                kitty --class floating_terminal --title "Kitty Config Editor" -e nano "$HOME/.config/kitty/kitty.conf"
+                kitty --class floating_terminal --title "Kitty Config Editor" -e "$EDITOR_CMD" "$HOME/.config/kitty/kitty.conf"
                 ;;
         esac
         ;;

@@ -5,8 +5,8 @@ PartOf=skwd-walld.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/skwd-helm watch --exec '/home/amatrasu/.local/bin/skwd-transition-rotate'
-ExecStartPost=/home/amatrasu/.local/bin/skwd-transition-rotate --hold
+ExecStart=/usr/bin/skwd-helm watch --exec '%h/.local/bin/skwd-transition-rotate'
+ExecStartPost=%h/.local/bin/skwd-transition-rotate --hold
 Restart=on-failure
 RestartSec=3
 

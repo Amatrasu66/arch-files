@@ -43,9 +43,14 @@ def validate_systemd_unit(file_path):
             
     if 'Unit' not in sections_found:
         errors.append("Missing required [Unit] section")
-    if 'Service' not in sections_found:
-        errors.append("Missing required [Service] section")
-        
+    is_path_unit = file_path.endswith('.path')
+    if is_path_unit:
+        if 'Path' not in sections_found:
+            errors.append("Missing required [Path] section")
+    else:
+        if 'Service' not in sections_found:
+            errors.append("Missing required [Service] section")
+
     if 'Service' in directives:
         exec_starts = [val for key, val, _ in directives['Service'] if key == 'ExecStart']
         if not exec_starts:
@@ -55,16 +60,23 @@ def validate_systemd_unit(file_path):
                 cmd = es.split()[0].lstrip('-@:+!')
                 if not (cmd.startswith('/') or cmd.startswith('%h/')):
                     warnings.append(f"ExecStart command '{cmd}' should use an absolute or %h/ path")
-                    
+
     return errors, warnings, directives
 
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    unit_dir = os.path.join(repo_root, "configs", "misc", "systemd-user")
-    
-    unit_files = sorted(glob.glob(os.path.join(unit_dir, "*.service")))
+    unit_dirs = [
+        os.path.join(repo_root, "configs", "misc", "systemd-user"),
+        os.path.join(repo_root, "configs", "wallpaper", "systemd"),
+    ]
+
+    unit_files = []
+    for unit_dir in unit_dirs:
+        unit_files.extend(glob.glob(os.path.join(unit_dir, "*.service")))
+        unit_files.extend(glob.glob(os.path.join(unit_dir, "*.path")))
+    unit_files = sorted(unit_files)
     if not unit_files:
-        print(f"Error: No service units found in {unit_dir}")
+        print("Error: No systemd unit files found")
         return 1
         
     total_errors = 0

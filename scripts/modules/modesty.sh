@@ -17,6 +17,9 @@ deploy_modesty() {
         return 0
     fi
 
+    local base_commit
+    base_commit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["short_commit"])' "$upstream_json")
+
     # Check if Modesty source exists
     if [[ ! -d "$target_clone/.git" ]]; then
         mkdir -p "$(dirname "$target_clone")"
@@ -28,10 +31,17 @@ deploy_modesty() {
             log_info "Cloning upstream Modesty from: $repo_source"
         fi
         git clone "$repo_source" "$target_clone"
-        (cd "$target_clone" && git checkout 690af8b -f)
-        
+        (cd "$target_clone" && git checkout "$base_commit" -f)
+    fi
+
+    # Converge patch state idempotently
+    if (cd "$target_clone" && git apply --reverse --check "$patch_file" 2>/dev/null); then
+        log_info "Modesty customizations patch already applied."
+    elif (cd "$target_clone" && git apply --check "$patch_file" 2>/dev/null); then
         log_info "Applying local customizations patch..."
         (cd "$target_clone" && git apply "$patch_file")
+    else
+        log_warn "Modesty working tree has local divergence; leaving tracked edits untouched."
     fi
 
     # Copy / update custom additions into target_clone

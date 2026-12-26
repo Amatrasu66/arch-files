@@ -119,11 +119,10 @@ start_shutdown_countdown() {
         "The computer has been inactive for 6 hours.\nClean system shutdown in 60 seconds.\nMove mouse or press any key to cancel." \
         -t 58000 2>/dev/null || true
 
-    # Run background countdown
+    # Run background countdown and verify this PID still owns the countdown file
     (
         sleep 60
-        # If still exists and not cancelled, proceed with clean poweroff
-        if [[ -f "$SHUTDOWN_PID_FILE" ]]; then
+        if [[ -f "$SHUTDOWN_PID_FILE" && "$(cat "$SHUTDOWN_PID_FILE" 2>/dev/null)" == "$BASHPID" ]]; then
             rm -f "$SHUTDOWN_PID_FILE"
             do_poweroff
         fi

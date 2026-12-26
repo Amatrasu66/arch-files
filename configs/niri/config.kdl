@@ -253,7 +253,6 @@ layout {
 // spawn-at-startup "quickshell"
 
 // Swaybg is managed automatically by systemd as swaybg.service (graphical-session.target)
-// spawn-at-startup "swaybg" "-i" "/home/amatrasu/.config/backgrounds/floral-dark.jpg" "-m" "fill"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
@@ -442,8 +441,8 @@ binds {
     Mod+I hotkey-overlay-title="Toggle Dynamic Island (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "island"; }
     Mod+B hotkey-overlay-title="Bluetooth Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "bluetooth"; }
     Mod+Shift+W hotkey-overlay-title="Wi-Fi Menu (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "wifi"; }
-    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "slices"; }
-    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "/home/amatrasu/.local/bin/skwd-wall-open" "sandy"; }
+    Mod+Alt+W hotkey-overlay-title="SKWD-Wall Picker (Slices)" { spawn "skwd-wall-open" "slices"; }
+    Mod+Ctrl+W hotkey-overlay-title="SKWD-Wall Picker (Radial Wheel)" { spawn "skwd-wall-open" "sandy"; }
     Mod+Shift+A hotkey-overlay-title="Audio Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "sound"; }
     Mod+Shift+D hotkey-overlay-title="Display Controls (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "display"; }
     Mod+N hotkey-overlay-title="Notification Center (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "notifhistory"; }
@@ -455,8 +454,8 @@ binds {
     Mod+Shift+Comma hotkey-overlay-title="Settings (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "settings"; }
     Mod+Shift+C hotkey-overlay-title="Calendar (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "calendar"; }
     Mod+Shift+M hotkey-overlay-title="Media Player (Modesty)" { spawn "quickshell" "ipc" "call" "island" "toggle" "media"; }
-    Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "/home/amatrasu/.local/bin/lock-session"; }
-    Super+Alt+Shift+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "/home/amatrasu/.local/bin/lock-session"; }
+    Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "lock-session"; }
+    Super+Alt+Shift+L allow-when-locked=true hotkey-overlay-title="Lock the Screen (Modesty)" { spawn "lock-session"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
@@ -690,7 +689,7 @@ binds {
     Mod+Shift+Equal { set-window-height "+10%"; }
 
     // Clipboard history manager
-    Mod+V hotkey-overlay-title="Clipboard History" { spawn "/home/amatrasu/.local/bin/modesty-clipboard"; }
+    Mod+V hotkey-overlay-title="Clipboard History" { spawn "modesty-clipboard"; }
 
     // Move the focused window between the floating and the tiling layout.
     Mod+Alt+V   { toggle-window-floating; }

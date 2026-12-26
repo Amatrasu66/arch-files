@@ -21,6 +21,6 @@ The `skwd-walld` daemon applies them; swaybg is no longer used. Packages: `skwd-
 - **Stale runs**: when wallpapers are applied in quick succession, a run whose wallpaper was already replaced is skipped, along with its hold or play.
 - **Radial wheel**: picking a wallpaper plays a 560 ms bezier cover (`[0.16, 1, 0.3, 1]`), then runs `skwd-radial-apply`. The cover fades out over 260 ms only after `APPLIED` or `TIMEOUT`. With reduced motion, the cover animation is skipped and the reveal is a 150 ms fade.
 
-After copying: `systemctl --user daemon-reload && systemctl --user enable --now skwd-prepare-missing.path && systemctl --user restart skwd-transition-rotate`.
+After copying (or running `./scripts/configure.sh --module wallpaper`): `systemctl --user daemon-reload && systemctl --user enable --now skwd-prepare-missing.path && systemctl --user restart skwd-transition-rotate`.
 
-Current `config.json` enables `drawing.enabled: true` (using the `plain` ink profile) and sets `transition.durationMs: 750`.
+`config.json` stores `__HOME__` in `drawing.pack` so the repository stays portable; `scripts/modules/wallpaper.sh` renders it only when `~/.config/skwd-wall-v2/config.json` does not exist yet so runtime state stays intact. Current settings enable `drawing.enabled: true` (`plain` ink) and `transition.durationMs: 750`.
