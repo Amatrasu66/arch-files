@@ -14,6 +14,9 @@ XCURSOR_SIZE=24
 QT_QPA_PLATFORM=wayland
 QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 QT_STYLE_OVERRIDE=Fusion
+
+# 20-luciole-portal.conf
+GTK_USE_PORTAL=1
 ```
 
 ## Interactive Shell Exports (`~/.zshrc`)

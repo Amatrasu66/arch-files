@@ -15,19 +15,19 @@ Each module is:
 
 | Module Name | Script Path | Source Path in Repository | Destination Path on Target System | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **`system`** | [`system.sh`](../scripts/modules/system.sh) | `configs/misc/bin/*` | `$USER_HOME/.local/bin/*` | Deploys 5 utility scripts (power menu, quick settings, clipboard, inactivity manager) |
-| **`environment`**| [`environment.sh`](../scripts/modules/environment.sh) | `configs/misc/environment.d/` | `$XDG_CONFIG_HOME/environment.d/` | Configures Wayland, XDG, and Ozone environment flags |
-| **`niri`** | [`niri.sh`](../scripts/modules/niri.sh) | `configs/niri/config.kdl` | `$XDG_CONFIG_HOME/niri/config.kdl` | Deploys Niri scrollable tiling compositor configuration |
-| **`modesty`** | [`modesty.sh`](../scripts/modules/modesty.sh) | `upstream/modesty/` | `$USER_HOME/App/Modesty` -> `$XDG_CONFIG_HOME/quickshell` | Clones upstream Modesty, applies customizations patch, copies 11 custom additions, and links QuickShell |
+| **`system`** | [`system.sh`](../scripts/modules/system.sh) | `configs/misc/bin/*` | `$USER_HOME/.local/bin/*` | Deploys 6 utility scripts (power menu, quick settings, clipboard, clipboard clear, inactivity manager, `niri-kill-focused-app`) |
+| **`environment`**| [`environment.sh`](../scripts/modules/environment.sh) | `configs/misc/environment.d/`, `xdg-desktop-portal/` | `$XDG_CONFIG_HOME/environment.d/`, `xdg-desktop-portal/` | Configures Wayland/theme/Luciole portal env flags (`GTK_USE_PORTAL=1`) and XDG portal routing (`FileChooser=luciole`) |
+| **`niri`** | [`niri.sh`](../scripts/modules/niri.sh) | `configs/niri/config.kdl` | `$XDG_CONFIG_HOME/niri/config.kdl` | Deploys Niri compositor layout, glass rules, `recent-windows`, and keybindings |
+| **`modesty`** | [`modesty.sh`](../scripts/modules/modesty.sh) | `upstream/modesty/` | `$USER_HOME/App/Modesty` -> `$XDG_CONFIG_HOME/quickshell` | Clones upstream Modesty, applies 51-file customizations patch, copies 14 custom additions, and links QuickShell |
 | **`terminal`** | [`terminal.sh`](../scripts/modules/terminal.sh) | `configs/terminal/kitty.conf` | `$XDG_CONFIG_HOME/kitty/kitty.conf` | Glassmorphic Catppuccin Mocha Kitty terminal configuration |
-| **`launcher`** | [`launcher.sh`](../scripts/modules/launcher.sh) | `configs/launcher/fuzzel.ini` | `$XDG_CONFIG_HOME/fuzzel/fuzzel.ini` | Fuzzel fuzzy-search application launcher configuration |
+| **`launcher`** | [`launcher.sh`](../scripts/modules/launcher.sh) | `configs/launcher/fuzzel.ini` | `$XDG_CONFIG_HOME/fuzzel/fuzzel.ini` | Translucent glassmorphic Fuzzel fuzzy-search application launcher |
 | **`shell`** | [`shell.sh`](../scripts/modules/shell.sh) | `configs/shell/` | `$USER_HOME/.zshrc`, `.bashrc`, `.bash_profile`, `.gitconfig` | Shell profiles and git configuration template |
 | **`gtk`** | [`gtk.sh`](../scripts/modules/gtk.sh) | `configs/gtk/` | `$XDG_CONFIG_HOME/gtk-3.0/`, `gtk-4.0/`, `xsettingsd/` | GTK 3 & 4 Catppuccin themes, settings.ini, and 68 symbolic SVG icons |
-| **`lockscreen`** | [`lockscreen.sh`](../scripts/modules/lockscreen.sh) | `configs/lockscreen/`, `assets/wallpapers/` | `$XDG_CONFIG_HOME/swaylock/`, `swayidle/`, `backgrounds/`, `~/.local/bin/lock-session` | Swaylock, swayidle, default active wallpaper (`laundry.jpg`), and lock-session wrapper |
-| **`file-manager`**| [`file-manager.sh`](../scripts/modules/file-manager.sh) | `configs/file-manager/` | `$XDG_CONFIG_HOME/Thunar/` | Thunar file manager custom actions (UCA) and accelerators |
-| **`browsers`** | [`browsers.sh`](../scripts/modules/browsers.sh) | `configs/browsers/` | `$XDG_CONFIG_HOME/brave-flags.conf`, `mimeapps.list` | Chromium/Brave hardware video acceleration flags and default browser MIME routing |
-| **`services`** | [`services.sh`](../scripts/modules/services.sh) | `configs/misc/systemd-user/` | `$XDG_CONFIG_HOME/systemd/user/` | User systemd service units for quickshell, swaybg, swayidle, and cliphist |
-| **`development`**| [`development.sh`](../scripts/modules/development.sh) | Internal validation | N/A | Verifies development runtime toolchains (Node.js, pnpm, Python uv, Android SDK, Neovim) |
+| **`lockscreen`** | [`lockscreen.sh`](../scripts/modules/lockscreen.sh) | `configs/lockscreen/`, `assets/wallpapers/` | `$XDG_CONFIG_HOME/swaylock/`, `swayidle/`, `backgrounds/`, `~/.local/bin/lock-session` | Swaylock (`skwd-wall-v2` lockscreen image), swayidle, fallback wallpaper, and lock-session wrapper |
+| **`file-manager`**| [`file-manager.sh`](../scripts/modules/file-manager.sh) | `configs/file-manager/` | `$USER_HOME/.local/share/applications/org.gnome.Nautilus.desktop`, `$XDG_CONFIG_HOME/Thunar/` | Hides Nautilus in favor of Luciole and preserves historical Thunar configs |
+| **`browsers`** | [`browsers.sh`](../scripts/modules/browsers.sh) | `configs/browsers/` | `$XDG_CONFIG_HOME/{brave,chrome,electron}-flags.conf`, `mimeapps.list` | Safe Skylake Wayland browser/Electron flags and default MIME/URL routing |
+| **`services`** | [`services.sh`](../scripts/modules/services.sh) | `configs/misc/systemd-user/`, `configs/audio/wireplumber/` | `$XDG_CONFIG_HOME/systemd/user/`, `wireplumber/wireplumber.conf.d/` | User systemd service units and WirePlumber Bluetooth HFP/mSBC drop-in |
+| **`development`**| [`development.sh`](../scripts/modules/development.sh) | `configs/nvim/` | `$XDG_CONFIG_HOME/nvim` | Symlinks LazyVim configuration (Catppuccin Mocha, LSP/Mason, snippets) and documents dev toolchains |
 
 ---
 

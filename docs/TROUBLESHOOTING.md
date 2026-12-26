@@ -152,7 +152,35 @@ This guide covers common issues, diagnostics, and operational remedies for the `
 
 ---
 
-## 6. Rollback & Disaster Recovery
+## 6. Hardware-Specific Fixes & Portals
+
+### 6.1 Brave GPU Process Crashes on Intel HD Graphics 520 (Skylake)
+* **Symptom:** Repeated GPU crashes or software-rendering fallback in Brave.
+* **Fix:** Keep `~/.config/brave-flags.conf` minimal (`--ozone-platform-hint=auto` and `--force-dark-mode`). Avoid `VaapiVideoDecodeLinuxGL`, `VaapiVideoDecoder`, `--ignore-gpu-blocklist`, and `--enable-zero-copy` on Skylake.
+
+### 6.2 Bluetooth Headset Mic / SCO Errors (Intel 7265)
+* **Symptom:** Headset microphone drops or produces SCO errors during calls (e.g., Google Meet).
+* **Fix:** Ensure `configs/audio/wireplumber/51-disable-bt-autoswitch.conf` is deployed to `~/.config/wireplumber/wireplumber.conf.d/` (`bluez5.enable-msbc = false`, `bluez5.enable-hw-volume = true`), then restart WirePlumber:
+  ```bash
+  systemctl --user restart wireplumber
+  ```
+
+### 6.3 File Chooser Still Opens GTK Instead of Luciole
+* **Fix:** Verify `~/.config/environment.d/20-luciole-portal.conf` (`GTK_USE_PORTAL=1`) and `org.freedesktop.impl.portal.FileChooser=luciole` in `~/.config/xdg-desktop-portal/{niri-,}portals.conf`, then restart portals:
+  ```bash
+  systemctl --user restart xdg-desktop-portal
+  ```
+
+### 6.4 SKWD-Wall New Wallpaper Falls Back to Plain Fade
+* **Fix:** New images need drawing/studio-vector assets prepared. Enable the watcher or run the helper manually:
+  ```bash
+  systemctl --user enable --now skwd-prepare-missing.path
+  ~/.local/bin/skwd-prepare-missing
+  ```
+
+---
+
+## 7. Rollback & Disaster Recovery
 
 ### 6.1 Reverting Accidental Deployment Changes
 If a configuration change breaks your desktop:

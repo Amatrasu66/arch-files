@@ -2,6 +2,26 @@
 
 All screenshots are stored in `assets/screenshots/`.
 
+## Live Desktop Captures (2026-12-26)
+Captured on an empty Niri workspace at `1280x720` (downscaled from `1920x1080` @ 1.4x scale on `HDMI-A-1`). Wi-Fi SSID is blurred in Quick Settings, and `fastfetch` omits the local IP.
+
+| Filename | Component Shown | Interaction State | Verification Status |
+|---|---|---|---|
+| `23_desktop_skwd_2026.png` | Desktop + SKWD-Wall v2 + Modesty | Collapsed island with `AiAgentPill`, media thumb, clock, CMF Buds, `BatteryPill` | Visually Verified |
+| `25_quicksettings_glass.png` | Modesty Control Center | Quick settings panel (Wi-Fi SSID blurred for privacy) | Visually Verified |
+| `26_media_card.png` | Media Player Card | Expanded card with blurred album-art background | Visually Verified |
+| `27_calendar_card.png` | Calendar View | December 2026 month grid | Visually Verified |
+| `28_command_canvas.png` | Modesty Command Canvas | Spotlight-style launcher & actions (toast-free) | Visually Verified |
+| `29_shortcut_reference.png` | Universal Shortcut Reference | 348 synced bindings rendered with `Keycap.qml` | Visually Verified |
+| `30_fuzzel_glass.png` | Fuzzel Launcher | Translucent frosted glassmorphism palette (`1e1e2e8c`) | Visually Verified |
+| `31_skwd_slices.png` | SKWD-Wall v2 Slices Picker | Horizontal slices wallpaper browser | Visually Verified |
+| `32_skwd_radial_wheel.png` | SKWD-Wall v2 Radial Wheel | Circular radial picker (`37 / 66` wallpapers) | Visually Verified |
+| `33_kitty_fastfetch.png` | Kitty + Fastfetch | Frosted glassmorphism terminal (`transparent_background_colors`), 930 packages, 15.5 GiB RAM | Visually Verified |
+| `34_neovim_lazyvim.png` | Neovim (LazyVim) | Catppuccin Mocha config with `lua_ls` loading | Visually Verified |
+| `35_luciole_file_manager.png` | Luciole File Manager | Default Wayland file manager on clean demo folder (+ CMF Buds low-battery pill) | Visually Verified |
+
+## Original Reference Captures (2026-11-14)
+
 | Filename | Component Shown | Interaction State | Verification Status |
 |---|---|---|---|
 | `00_desktop_reference.png` | Complete Desktop | Normal operation: Niri + Modesty Dynamic Island + wallpaper | Visually Verified |

@@ -6,8 +6,8 @@
 |---|---|---|---|
 | **Host System** | Lenovo ThinkPad E560 | Type 20EV, BIOS R00ET68W (1.43, 2022-01-26) | UEFI 2.40 boot, Secure Boot disabled |
 | **Processor** | Intel Core i5-6200U | Skylake-U 2.30 GHz (2 cores, 4 threads, 3MB L3) | Microcode 0xf0 loaded via `intel-ucode` |
-| **Graphics** | Intel HD Graphics 520 | Skylake GT2, PCI ID `8086:1916` (rev 07) | Kernel driver `i915`, Mesa VA-API accelerated |
-| **Memory** | 8 GB DDR3L | 7.6 GiB usable, 1.3 GiB free, 2.5 GiB cache | zram swap: 3.8 GiB zstd compressed partition |
+| **Graphics** | Intel HD Graphics 520 | Skylake GT2, PCI ID `8086:1916` (rev 07) | Kernel driver `i915`, Mesa/Vulkan (Brave uses safe Wayland flags to avoid Skylake GPU crashes) |
+| **Memory** | 16 GB DDR3L | 15.50 GiB usable | zram swap: 4.00 GiB zstd compressed partition |
 | **Storage** | Samsung PM871 SSD | Model `MZ7LF192HCGS-000L1` (192 GB SATA SSD) | Partition `sda1` (1GB ESP), `sda2` (175GB ext4) |
 | **Optical Drive** | HL-DT-ST DVDRAM | Model `GUC0N` (SATA DVD-RW) | Mounted at `/dev/sr0` |
 | **Display 1 (Internal)** | Chimei Innolux 15.6" | `eDP-1`, native 1366x768 @ 60.003Hz | **Disabled** in Niri (`off`) |

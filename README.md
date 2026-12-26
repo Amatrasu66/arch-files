@@ -46,24 +46,39 @@ Designed for automated inspection and deployment by human users or autonomous AI
 
 ## 2. Desktop Screenshots
 
-The desktop environment combines Niri's infinite scrollable tiling strip with Modesty's interactive dynamic island.
+The desktop environment combines Niri's infinite scrollable tiling strip with Modesty's Dynamic Island, SKWD-Wall v2 pickers, frosted glassmorphism, Luciole, and Neovim (LazyVim).
 
-| Desktop Overview | Control Center |
+| Desktop (SKWD-Wall v2 + Dynamic Island) | Control Center (Quick Settings) |
 | :---: | :---: |
-| ![Desktop Reference](assets/screenshots/00_desktop_reference.png) | ![Quick Settings Main](assets/screenshots/05_quicksettings_main.png) |
-| *Niri scrollable workspace with Modesty Dynamic Island (wallpaper shown as reference)* | *Full quick settings panel (Wi-Fi, Bluetooth, Audio, Display, and Power)* |
+| ![Desktop SKWD-Wall v2](assets/screenshots/23_desktop_skwd_2026.png) | ![Quick Settings](assets/screenshots/25_quicksettings_glass.png) |
+| *Collapsed island with `AiAgentPill`, clock, CMF Buds ring, and `BatteryPill`* | *Quick settings panel (Wi-Fi SSID blurred for privacy)* |
 
-| Dynamic Island Hovered | Media Player Card |
+| SKWD-Wall v2 Slices Picker | SKWD-Wall v2 Radial Wheel |
 | :---: | :---: |
-| ![Island Hovered](assets/screenshots/02_island_hovered_expanded.png) | ![Media Player Card](assets/screenshots/11_media_player_expanded.png) |
-| *Hovered expansion with quick media and status toggles* | *Expanded MPRIS media card with progress bar and album controls* |
+| ![SKWD-Wall Slices](assets/screenshots/31_skwd_slices.png) | ![SKWD-Wall Radial Wheel](assets/screenshots/32_skwd_radial_wheel.png) |
+| *Curated slices wallpaper picker (`Mod+Alt+W`)* | *GPU-accelerated radial wheel (`Mod+Ctrl+W`, 66 wallpapers)* |
 
-| Command Canvas (Raycast-Style) | Application Launcher (Fuzzel) |
+| Universal Shortcut Reference (`348` binds) | Command Canvas |
 | :---: | :---: |
-| ![Command Canvas](assets/screenshots/18_command_canvas.png) | ![Application Launcher](assets/screenshots/19_application_launcher.png) |
-| *Modesty Spotlight-style universal search & action canvas* | *Fuzzel categorized fuzzy-search application launcher* |
+| ![Shortcut Reference](assets/screenshots/29_shortcut_reference.png) | ![Command Canvas](assets/screenshots/28_command_canvas.png) |
+| *Live-synced keybindings rendered with `Keycap.qml` (`Mod+Shift+/`)* | *Modesty Spotlight-style universal search & actions* |
 
-*For a full catalog of all 23 verified desktop screenshots, see [docs/SCREENSHOT_CATALOG.md](docs/SCREENSHOT_CATALOG.md).*
+| Fuzzel (Glassmorphism) | Media Player Card |
+| :---: | :---: |
+| ![Fuzzel Glass](assets/screenshots/30_fuzzel_glass.png) | ![Media Player Card](assets/screenshots/26_media_card.png) |
+| *Translucent Catppuccin Mocha Fuzzel (`background=1e1e2e8c`)* | *Expanded MPRIS media card with blurred album art* |
+
+| Kitty Glass + Fastfetch | Neovim (LazyVim) |
+| :---: | :---: |
+| ![Kitty Fastfetch](assets/screenshots/33_kitty_fastfetch.png) | ![Neovim LazyVim](assets/screenshots/34_neovim_lazyvim.png) |
+| *Kitty `0.82` opacity/blur with live system specs (930 pkgs, 15.5 GiB RAM)* | *LazyVim Catppuccin Mocha config with LSP/Mason* |
+
+| Luciole File Manager | Calendar View |
+| :---: | :---: |
+| ![Luciole File Manager](assets/screenshots/35_luciole_file_manager.png) | ![Calendar Card](assets/screenshots/27_calendar_card.png) |
+| *Default Wayland file manager & XDG FileChooser portal* | *Modesty calendar view (December 2026)* |
+
+*For the full catalog of all 35 desktop screenshots (12 new Dec 2026 + 23 Nov 2026 reference captures), see [docs/SCREENSHOT_CATALOG.md](docs/SCREENSHOT_CATALOG.md).*
 
 ---
 
@@ -100,7 +115,7 @@ The desktop environment combines Niri's infinite scrollable tiling strip with Mo
 The reference configuration was developed and extracted from a **Lenovo ThinkPad E560**:
 * **CPU**: Intel Core i5-6200U (Skylake-U, 2.30 GHz)
 * **GPU**: Intel HD Graphics 520 (Skylake GT2, `i915` kernel driver)
-* **RAM**: 8 GB DDR3L (zram swap with zstd compression enabled)
+* **RAM**: 16 GB DDR3L (15.50 GiB usable, 4.00 GiB zram swap with zstd compression enabled)
 * **Display**: 1920x1080 @ 60Hz via `HDMI-A-1` (Scale factor: 1.4x)
 
 ### Minimum Requirements for Deployment
@@ -130,7 +145,7 @@ arch-files/
 │   ├── THIRD_PARTY_LICENSES.md# Detailed third-party licenses & upstream attribution
 │   ├── HARDWARE.md            # Hardware inventory & GPU adaptation specs
 │   ├── KEYBINDINGS.md         # Comprehensive keyboard shortcuts reference
-│   ├── SCREENSHOT_CATALOG.md  # Index of 23 visual desktop screenshots
+│   ├── SCREENSHOT_CATALOG.md  # Index of 35 visual desktop screenshots
 │   └── TROUBLESHOOTING.md     # Common issues, display fixes, and recovery steps
 ├── configs/                   # Sanitized configuration files & assets
 │   ├── niri/config.kdl        # Niri compositor layout & keybindings
@@ -161,7 +176,7 @@ arch-files/
 ├── themes/                    # Catppuccin Mocha palette specifications
 ├── upstream/                  # Upstream projects, patches & custom additions
 │   └── modesty/               # Complete Modesty customization package (patch + 11 additions)
-└── assets/                    # 23 verified screenshots & wallpaper instructions
+└── assets/                    # 35 verified screenshots & wallpaper instructions
 ```
 
 ---

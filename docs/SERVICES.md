@@ -7,15 +7,18 @@ User units are tied to `graphical-session.target` and started when Niri initiali
 |---|---|---|---|
 | `niri.service` | Active (Running) | Core Wayland compositor session | `/usr/bin/niri --session` |
 | `quickshell.service` | Active (Running) | Modesty Dynamic Island shell | `/usr/bin/quickshell` |
-| `swaybg.service` | Active (Running) | Desktop wallpaper daemon | `/usr/bin/swaybg -i .../laundry.jpg -m fill` |
+| `skwd-walld.service` | Enabled / Active | SKWD-Wall v2 static wallpaper daemon | `/usr/bin/skwd-walld` |
+| `skwd-transition-rotate.service` | Enabled / Active | Curated drawing/studio-vector transition rotator | `/usr/bin/skwd-helm watch --exec .../skwd-transition-rotate` |
+| `skwd-prepare-missing.path` | Enabled / Active | Watches `~/Pictures/Wallpapers` for new images | Triggers `skwd-prepare-missing.service` |
+| `swaybg.service` | Preserved (Disabled) | Former wallpaper daemon (superseded by `skwd-walld`) | `/usr/bin/swaybg -i .../laundry.jpg -m fill` |
 | `swayidle.service` | Active (Running) | Session inactivity power management | `%h/.local/bin/swayidle -w -C ...` |
 | `cliphist.service` | Active (Running) | Wayland clipboard history watcher | `/usr/bin/wl-paste --watch cliphist store` |
 | `pipewire.service` | Active (Running) | Multimedia audio server | `/usr/bin/pipewire` |
 | `pipewire-pulse.service` | Active (Running) | PulseAudio compatibility daemon | `/usr/bin/pipewire-pulse` |
-| `wireplumber.service` | Active (Running) | Audio session & policy manager | `/usr/bin/wireplumber` |
+| `wireplumber.service` | Active (Running) | Audio session & policy manager (`51-disable-bt-autoswitch.conf`) | `/usr/bin/wireplumber` |
 | `xdg-desktop-portal.service` | Active (Running) | Desktop portal router | `/usr/lib/xdg-desktop-portal` |
 | `xdg-desktop-portal-gnome.service` | Active (Running) | ScreenCast / Screenshot portal | `/usr/lib/xdg-desktop-portal-gnome` |
-| `xdg-desktop-portal-gtk.service` | Active (Running) | File chooser / Dialog portal | `/usr/lib/xdg-desktop-portal-gtk` |
+| `xdg-desktop-portal-gtk.service` | Active (Running) | Fallback portal (`FileChooser` routed to `luciole`) | `/usr/lib/xdg-desktop-portal-gtk` |
 | `gnome-keyring-daemon.service` | Active (Running) | Secret service provider | `/usr/bin/gnome-keyring-daemon` |
 
 ## Systemd System Services

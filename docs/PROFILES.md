@@ -23,13 +23,13 @@ Each profile contains:
 | **Desktop Shell** | None (Raw Niri compositor) | Modesty (Dynamic Island QuickShell) | Modesty (Dynamic Island QuickShell) |
 | **Terminal** | Kitty (Catppuccin Mocha glassmorphic) | Kitty (Catppuccin Mocha glassmorphic) | Kitty (Catppuccin Mocha glassmorphic) |
 | **Launcher** | Fuzzel (Catppuccin theme) | Fuzzel + Modesty App Launcher & Canvas | Fuzzel + Modesty App Launcher & Canvas |
-| **File Manager** | None (CLI file tools: `fd`, `bat`, `tree`) | Thunar (XFCE) + custom actions | Thunar (XFCE) + custom actions |
-| **Web Browsers** | None (Installed on-demand) | Brave Browser (`brave-bin`) | Brave, Helium Browser, Zen Browser |
+| **File Manager** | None (CLI file tools: `fd`, `bat`, `tree`) | Luciole (+ Nautilus hidden) | Luciole (+ Nautilus hidden) |
+| **Web Browsers** | None (Installed on-demand) | Brave Browser (`brave-bin`) | Brave, Helium, Chrome, Firefox, Ladybird |
 | **Session Locking** | None (TTY lock / exit) | Swaylock + Modesty PAM lockscreen | Swaylock + Modesty PAM lockscreen |
 | **Power Management**| None (Manual systemctl) | Swayidle + Session Inactivity Manager | Swayidle + Session Inactivity Manager |
 | **GTK Appearance** | System fallback | Catppuccin Mocha GTK3/4 + 68 SVGs | Catppuccin Mocha GTK3/4 + 68 SVGs |
-| **Development Suite**| Git | Git + `gitconfig.template` | Full Toolchain (Node, Android, VS Code, Neovim) |
-| **Total Packages** | **37 packages** | **77 packages** | **83 packages** |
+| **Development Suite**| Git | Git + `gitconfig.template` | Full Toolchain (Node, Python, Neovim LazyVim, VS Code, QEMU) |
+| **Total Packages** | **37 packages** | **93 packages** | **117 packages** |
 | **Enabled Modules** | **6 modules** | **12 modules** | **13 modules** |
 
 ---
@@ -44,13 +44,13 @@ Each profile contains:
 | [`terminal.sh`](../scripts/modules/terminal.sh) | Kitty terminal configuration | ✅ Enabled | ✅ Enabled | ✅ Enabled |
 | [`launcher.sh`](../scripts/modules/launcher.sh) | Fuzzel application launcher | ✅ Enabled | ✅ Enabled | ✅ Enabled |
 | [`shell.sh`](../scripts/modules/shell.sh) | Zsh & Bash dotfiles, gitconfig template | ✅ Enabled | ✅ Enabled | ✅ Enabled |
-| [`modesty.sh`](../scripts/modules/modesty.sh) | Dynamic Island clone, patch & custom additions | ❌ Excluded | ✅ Enabled | ✅ Enabled |
+| [`modesty.sh`](../scripts/modules/modesty.sh) | Dynamic Island clone, 51-file patch & 14 custom additions | ❌ Excluded | ✅ Enabled | ✅ Enabled |
 | [`gtk.sh`](../scripts/modules/gtk.sh) | Catppuccin GTK 3/4 themes & 68 SVG assets | ❌ Excluded | ✅ Enabled | ✅ Enabled |
-| [`lockscreen.sh`](../scripts/modules/lockscreen.sh) | Swaylock, swayidle & active wallpaper | ❌ Excluded | ✅ Enabled | ✅ Enabled |
-| [`file-manager.sh`](../scripts/modules/file-manager.sh) | Thunar UCA custom actions & accelerators | ❌ Excluded | ✅ Enabled | ✅ Enabled |
-| [`browsers.sh`](../scripts/modules/browsers.sh) | Brave flags & default MIME associations | ❌ Excluded | ✅ Enabled | ✅ Enabled |
-| [`services.sh`](../scripts/modules/services.sh) | Systemd user units (quickshell, swaybg, etc.)| ❌ Excluded | ✅ Enabled | ✅ Enabled |
-| [`development.sh`](../scripts/modules/development.sh) | Developer environment verification & templates| ❌ Excluded | ❌ Excluded | ✅ Enabled |
+| [`lockscreen.sh`](../scripts/modules/lockscreen.sh) | Swaylock (`skwd-wall-v2` lockscreen), swayidle & fallback wallpaper | ❌ Excluded | ✅ Enabled | ✅ Enabled |
+| [`file-manager.sh`](../scripts/modules/file-manager.sh) | Nautilus hide override (Luciole default) + historical Thunar configs | ❌ Excluded | ✅ Enabled | ✅ Enabled |
+| [`browsers.sh`](../scripts/modules/browsers.sh) | Safe Skylake Brave, Chrome & Electron flags + MIME routing | ❌ Excluded | ✅ Enabled | ✅ Enabled |
+| [`services.sh`](../scripts/modules/services.sh) | Systemd user units & WirePlumber BT HFP/mSBC rule | ❌ Excluded | ✅ Enabled | ✅ Enabled |
+| [`development.sh`](../scripts/modules/development.sh) | Symlinks Neovim (LazyVim) config & checks dev toolchains | ❌ Excluded | ❌ Excluded | ✅ Enabled |
 
 ---
 
@@ -65,20 +65,20 @@ All profiles include the 37 essential base packages required to run a pure Wayla
 * **Compositor & Wayland**: `niri`, `xwayland-satellite`, `swaybg`, `fuzzel`, `wl-clipboard`, `polkit-gnome`, `xdg-utils`
 * **Shell & Terminal**: `kitty`, `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `bat`, `ripgrep`, `fd`, `fastfetch`, `tree`, `git`
 
-### 3.2 Packages Added in `default` (+40 packages)
-The `default` profile adds desktop lifestyle, file management, UI shell, and browser applications:
-* **Desktop Shell & Integration**: `quickshell`, `mako`, `swaylock`, `intel-ucode`, `intel-media-driver`, `linux-lts`, `smartmontools`, `playerctl`, `mpv`, `yt-dlp`, `ffmpegthumbnailer`
-* **Everyday Applications**: `brave-bin`, `alacritty` (fallback terminal)
-* **File Management Stack**: `thunar`, `tumbler`, `webp-pixbuf-loader`, `gvfs`, `gnome-keyring`, `zip`, `unzip`
-* **System Monitoring & CLI**: `btop`, `htop`, `lsof`, `wget`, `aria2`, `ani-cli`
-* **AUR Tooling**: `yay-bin`
+### 3.2 Packages Added in `default` (+56 packages)
+The `default` profile adds the Modesty shell, SKWD-Wall v2, Luciole, media/recording tools, system diagnostics, multilib 32-bit compatibility libraries, and daily utilities:
+* **Desktop Shell & Wallpaper**: `quickshell`, `skwd-wall-v2-bin`, `skwd-deck-bin`, `skwd-paper-bin`, `mako`, `swaylock`, `xdg-desktop-portal-gnome`, `libappindicator`, `plasma-browser-integration`
+* **System, Drivers & Networking**: `intel-ucode`, `intel-media-driver`, `intel-gpu-tools`, `libva-utils`, `vulkan-tools`, `linux-lts`, `pacman-contrib`, `smartmontools`, `sysstat`, `fuse2`, `tailscale`, `lib32-libxcomposite`, `lib32-libxcursor`, `lib32-libxfixes`, `lib32-libxinerama`, `lib32-libxrandr`, `lib32-libxrender`
+* **Audio, Media & Capture**: `cava`, `playerctl`, `mpv`, `yt-dlp`, `ffmpegthumbnailer`, `gpu-screen-recorder`, `slurp`
+* **Everyday Applications & File Management**: `brave-bin`, `discord`, `luciole`, `tumbler`, `webp-pixbuf-loader`, `gvfs`, `gnome-keyring`, `zip`, `unzip`, `7zip`
+* **CLI & AUR Tooling**: `btop`, `htop`, `lsof`, `jq`, `socat`, `icoutils`, `nano`, `man-db`, `man-pages`, `wget`, `aria2`, `ani-cli`, `yay-bin`
 
-### 3.3 Packages Added in `development` (+6 packages)
-The `development` profile augments the `default` desktop with comprehensive development toolchains:
-* **Development Editors & IDEs**: `visual-studio-code-bin`, `android-studio`
-* **Mobile Toolchain**: `android-tools`, `android-udev`
-* **Alternative Browsers**: `helium-browser-bin`, `zen-browser-bin`
-*(Runtime toolchains such as Node.js LTS, pnpm, Python uv/pipx, and Neovim are managed via user-level package managers or verified in `development.sh`)*
+### 3.3 Packages Added in `development` (+24 packages)
+The `development` profile augments the `default` desktop with development toolchains, AI desktop apps, extra browsers, audio production, and virtualization:
+* **Development & Editors**: `neovim`, `visual-studio-code-bin`, `github-cli`, `lazygit`, `nodejs`, `npm`, `pnpm`, `python-pip`, `python-pipx`, `python-virtualenv`, `uv`, `tree-sitter-cli`, `android-udev`
+* **AI Desktop & CLI**: `antigravity`, `claude-desktop`, `openai-codex`
+* **Additional Browsers**: `google-chrome`, `helium-browser-bin`, `firefox`, `ladybird`
+* **Virtualization & Audio**: `qemu-system-x86`, `edk2-ovmf`, `virtiofsd`, `reaper`
 
 ---
 
