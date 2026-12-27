@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.3.0] - 2026-12-28
+### Frosted-Glass Blur Rules, HD 520 Load Audit, Audio/BT Fix, Mic Auto-Pause & Git Hygiene
+- **Niri Frosted-Glass Blur (`configs/niri/config.kdl`)**: Extended `background-effect { blur true; xray false; noise 0.02 }` from Antigravity to:
+  - **`0.82` + blur**: `antigravity-app`, `orca-ide`, `ai.opencode.desktop`/`opencode-desktop`, `alma`, `Hermes`, `herdr-app`, `t3code`/`com.t3tools.T3Code`.
+  - **`0.85` + blur**: `code`/`Code`/`com.microsoft.VSCode`, `com.anthropic.Claude`/`claude-desktop`/`Claude`, `syspulse`.
+  - **`0.88` + blur**: `discord`, `Modesty Settings` (`org.quickshell`).
+  - **Blur only (native opacity preserved)**: `dev.noctalia.luciole` (`background_opacity = 0.85`).
+  - **`0.90` + blur (`layer-rule`)**: `modesty-command-palette`, `modesty-shortcut-reference` (`modesty-window-switcher` already blurred; `modesty-island` intentionally skipped because it is an always-on `1920x1080` transparent layer with solid `#000000` pills/popups).
+  - **`0.93` + blur (browsers)**: `brave-browser`, `helium`/`helium-browser`/`Helium`, `google-chrome`/`Google-chrome`, `firefox`, `org.ladybird.Ladybird`/`ladybird`/`Ladybird`.
+  - **Excluded**: Neovim (`catppuccin.lua`), music players (`mochy`, `tunebox`), `mpv`, `REAPER`, `skwd-wall-v2`, and `swaylock`.
+- **`btop` Transparent Background (`configs/terminal/btop.conf`, `scripts/modules/terminal.sh`)**: Set `theme_background = false` so Kitty's native `0.82` glass shows through (`htop` already inherits it).
+- **Skylake HD 520 Blur Load Audit (`docs/THEME_AND_APPEARANCE.md`)**: Measured live load on i5-6200U / HD 520 (`1920x1080 @ 60 Hz`, `scale 1.4`) with 3 blurred windows open (`brave-browser`, `orca-ide`, `antigravity-app`): Niri `152 MB` RSS, `10.2%` avg / `29.0%` 1-thread burst (`7.2%` total PC), GPU clock spiking `300 → 900–1000 MHz`, CPU pkg `48–60°C`. Documented `xray true` as the main optimization if load or battery drain becomes noticeable.
+- **Audio & Bluetooth Fixes (`configs/audio/`, `configs/misc/systemd-user/wireplumber.service.d/`, `scripts/modules/services.sh`)**:
+  - Installed `rtkit 0.14-2` and `alsa-utils 1.2.16-1`; enabled `rtkit-daemon.service`; fixed `/etc/bluetooth` permissions to `755`.
+  - Added `wireplumber.service.d/disable-rtkit.conf` (`Environment=DISABLE_RTKIT=1`) so `pipewire`/`pipewire-pulse` stay on `RR 20` / `NI -11` while WirePlumber stays `TS`, preventing `RLIMIT_RTTIME` `SIGKILL` crashes and the cascading `bluez 5.88` `avdtp.c:cancel_request()` segfault.
+  - Updated `51-disable-bt-autoswitch.conf` to set `bluetooth.autoswitch-to-headset-profile = true` (enabling the CMF Buds Bluetooth microphone) while keeping `bluez5.enable-msbc = false` and `bluez5.enable-hw-volume = true`.
+- **Mic Auto-Pause (`configs/misc/bin/mic-auto-pause`, `configs/misc/systemd-user/mic-auto-pause.service`)**: Added an event-driven `pactl subscribe` + `playerctl` daemon that pauses playing MPRIS media whenever a real microphone capture stream opens (ignoring `cava`, `pavucontrol`, `easyeffects`, `bluez_capture_internal`, and monitor streams) and resumes only players it paused after `1.0 s`.
+- **Git Configuration Hygiene (`configs/shell/gitconfig.template`, `configs/shell/git-ignore`)**: Documented `init.defaultBranch = main`, global `core.excludesfile = ~/.config/git/ignore`, GitHub noreply email (preventing `GH007`), and HTTPS credential flow via `gh auth git-credential` (removing stray `pushinsteadof` SSH rewrites and `core.hookspath=/dev/null` overrides on local repos).
+- **Packages**: Updated `packages/packages-explicit.txt` (`126` explicit: `114` native + `12` AUR, `978` total; added `rtkit 0.14-2` and `alsa-utils 1.2.16-1`).
+
 ## [1.2.0] - 2026-12-27
 ### Intent Search, Bluetooth Fix, App Launch Optimization & System Cleanup
 - **Modesty Intent Search (`upstream/modesty/`)**: Added `services/ShortcutSearch.js` (stopword filtering, concept/synonym expansion, `Mod`/`Win`/`Meta` to `Super` aliases, light stemming, typo tolerance, relevance ranking, and noise trimming) and wired it into `ShortcutReference.qml` and `ShortcutSettings.qml` (`modesty-customizations.patch`). Searching natural-language phrases (such as `"see what all apps i have installed in one place"`) now ranks **Best matches** at the top instead of requiring exact substrings.

@@ -342,12 +342,73 @@ window-rule {
     open-floating true
     geometry-corner-radius 16
     clip-to-geometry true
+    opacity 0.88
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
 }
 
-// Match Kitty's glassmorphic transparency and blur on Antigravity
+// Match Kitty's glassmorphic transparency and blur on Antigravity and dark agent/coding UIs
 window-rule {
     match app-id=r#"^antigravity-app$"#
+    match app-id=r#"^orca-ide$"#
+    match app-id=r#"^(ai\.opencode\.desktop|opencode-desktop)$"#
+    match app-id=r#"^alma$"#
+    match app-id=r#"^[Hh]ermes$"#
+    match app-id=r#"^herdr-app$"#
+    match app-id=r#"^(t3code|com\.t3tools\.T3Code)$"#
     opacity 0.82
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+// Slightly higher opacity for editor, chat, and monitor readability
+window-rule {
+    match app-id=r#"^(code|Code|com\.microsoft\.VSCode)$"#
+    match app-id=r#"^(com\.anthropic\.Claude|claude-desktop|Claude)$"#
+    match app-id=r#"^syspulse$"#
+    opacity 0.85
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+// Discord: keep embedded media and text legible
+window-rule {
+    match app-id=r#"^discord$"#
+    opacity 0.88
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+// Luciole: blur only (preserves native background_opacity = 0.85 and crisp thumbnails)
+window-rule {
+    match app-id=r#"^dev\.noctalia\.luciole$"#
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+// Browsers: light glass so video and bright pages remain readable
+window-rule {
+    match app-id=r#"^brave-browser$"#
+    match app-id=r#"^(helium|helium-browser|Helium)$"#
+    match app-id=r#"^[Gg]oogle-chrome$"#
+    match app-id=r#"^firefox$"#
+    match app-id=r#"^(org\.ladybird\.Ladybird|ladybird|Ladybird)$"#
+    opacity 0.93
     background-effect {
         blur true
         xray false
@@ -366,9 +427,20 @@ layer-rule {
     }
 }
 
-// Frosted glass blur for the custom Modesty Alt+Tab Window Switcher
+// Frosted glass blur for Modesty modal overlays (window switcher, command palette, shortcut reference)
 layer-rule {
     match namespace="^modesty-window-switcher$"
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+    }
+}
+
+layer-rule {
+    match namespace="^modesty-command-palette$"
+    match namespace="^modesty-shortcut-reference$"
+    opacity 0.90
     background-effect {
         blur true
         xray false

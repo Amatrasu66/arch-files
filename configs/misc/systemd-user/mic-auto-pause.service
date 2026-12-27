@@ -1,0 +1,13 @@
+[Unit]
+Description=Pause playing media automatically while the microphone is in use
+After=pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/mic-auto-pause
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -3,8 +3,9 @@
 set -euo pipefail
 
 deploy_terminal() {
-    log_info "Deploying Kitty terminal configuration..."
+    log_info "Deploying Kitty and btop configurations..."
     safe_link "$CONFIGS_DIR/terminal/kitty.conf" "$XDG_CONFIG_HOME/kitty/kitty.conf"
+    safe_link "$CONFIGS_DIR/terminal/btop.conf" "$XDG_CONFIG_HOME/btop/btop.conf"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

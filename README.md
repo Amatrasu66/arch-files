@@ -87,7 +87,10 @@ The desktop environment combines Niri's infinite scrollable tiling strip with Mo
 * **Compositor**: **Niri 26.04**
   * Infinite horizontal scrollable tiling strip.
   * Windows open in columns; columns can be resized, stacked, or expanded dynamically.
-  * Custom frosted warm-mocha focus ring gradient, glassmorphic rules, and native `recent-windows` Alt+Tab previews.
+  * Custom frosted warm-mocha focus ring gradient, glassmorphic blur rules across desktop/coding/agent apps and browsers (with Skylake HD 520 load audit documented in [docs/THEME_AND_APPEARANCE.md](docs/THEME_AND_APPEARANCE.md)), and native `recent-windows` Alt+Tab previews.
+* **Audio & Mic Automation**: **PipeWire + WirePlumber + RTKit + `mic-auto-pause`**
+  * `wireplumber.service.d/disable-rtkit.conf` keeps `pipewire`/`pipewire-pulse` realtime while preventing WirePlumber `RLIMIT_RTTIME` crashes and BlueZ `avdtp` segfaults.
+  * CMF Buds HFP mic autoswitch (`bluez5.enable-msbc = false`) plus event-driven `mic-auto-pause.service` to pause MPRIS media automatically while the microphone is in use.
 * **Desktop Shell**: **Modesty** (powered by **QuickShell / QtQuick / QML**)
   * Collapsed pill idle state dynamically expanding on hover or events.
   * Control Center submenus: Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), Sound (`pipewire`/`wireplumber`), Display scaling, and Power controls.

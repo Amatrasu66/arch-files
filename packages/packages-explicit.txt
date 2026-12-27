@@ -1,4 +1,5 @@
 7zip 26.06-1
+alsa-utils 1.2.16-1
 android-udev 20260922-1
 ani-cli 5.2-1
 antigravity 2.42.0-1
@@ -86,6 +87,7 @@ qemu-system-x86 11.2.0-1
 quickshell 0.3.2-1.1
 reaper 7.86-1
 ripgrep 16.0.0-1
+rtkit 0.14-2
 skwd-deck-bin 1.0.0_beta.29-1
 skwd-paper-bin 1.0.0_beta.29-1
 skwd-wall-v2-bin 1.0.0_beta.29-1

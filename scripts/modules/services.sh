@@ -18,12 +18,20 @@ deploy_services() {
         fi
     done
 
-    # Systemd user services
+    # Systemd user services and drop-in overrides
     mkdir -p "$USER_SYSTEMD_DIR"
     for u in "$CONFIGS_DIR"/misc/systemd-user/*; do
         if [[ -f "$u" ]]; then
             base=$(basename "$u")
             safe_link "$u" "$USER_SYSTEMD_DIR/$base"
+        elif [[ -d "$u" && "$u" == *.d ]]; then
+            dropin_name=$(basename "$u")
+            mkdir -p "$USER_SYSTEMD_DIR/$dropin_name"
+            for conf in "$u"/*.conf; do
+                if [[ -f "$conf" ]]; then
+                    safe_link "$conf" "$USER_SYSTEMD_DIR/$dropin_name/$(basename "$conf")"
+                fi
+            done
         fi
     done
 

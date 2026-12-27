@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Pause playing MPRIS media while any real microphone capture stream is active.
+
+Uses event-driven `pactl subscribe` (no polling loop), ignores monitor and
+internal BlueZ loopback streams, and resumes only the players it paused after
+a short quiet delay once the microphone closes.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import select
+import signal
+import subprocess
+import sys
+import time
+
+RESUME_DELAY_S = 1.0
+RECONNECT_DELAY_S = 2.0
+IGNORED_APPS = ("cava", "pavucontrol", "easyeffects")
+running = True
+
+
+def handle_stop(_signum: int, _frame: object) -> None:
+    global running
+    running = False
+
+
+def run_cmd(args: list[str], timeout: float = 3.0) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
+    except (subprocess.SubprocessError, OSError):
+        return None
+
+
+def get_source_names() -> dict[int, str]:
+    res = run_cmd(["pactl", "-f", "json", "list", "sources"])
+    if not res or res.returncode != 0 or not res.stdout.strip():
+        return {}
+    try:
+        data = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return {}
+    return {int(s["index"]): str(s.get("name", "")) for s in data if "index" in s}
+
+
+def has_active_mic_capture() -> bool:
+    res = run_cmd(["pactl", "-f", "json", "list", "source-outputs"])
+    if not res or res.returncode != 0 or not res.stdout.strip():
+        return False
+    try:
+        outputs = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return False
+
+    sources = get_source_names()
+    for out in outputs:
+        if out.get("corked") is True:
+            continue
+        props = out.get("properties") or {}
+        app = str(props.get("application.name", "")).lower()
+        node = str(props.get("node.name", "")).lower()
+        if any(name in app or name in node for name in IGNORED_APPS):
+            continue
+        if node.startswith("bluez_capture_internal"):
+            continue
+        if str(props.get("stream.monitor", "")).lower() == "true":
+            continue
+        if str(props.get("media.role", "")).lower() == "event":
+            continue
+        src_idx = out.get("source")
+        src_name = sources.get(int(src_idx), "") if isinstance(src_idx, int) else str(props.get("target.object", ""))
+        if src_name.endswith(".monitor"):
+            continue
+        return True
+    return False
+
+
+def list_mpris_players() -> list[str]:
+    res = run_cmd(["playerctl", "-l"])
+    if not res or res.returncode != 0:
+        return []
+    return [line.strip() for line in res.stdout.splitlines() if line.strip()]
+
+
+def player_status(player: str) -> str:
+    res = run_cmd(["playerctl", "-p", player, "status"])
+    if not res or res.returncode != 0:
+        return ""
+    return res.stdout.strip()
+
+
+def pause_playing(paused_by_us: list[str]) -> None:
+    seen = set(paused_by_us)
+    for player in list_mpris_players():
+        if player_status(player) == "Playing":
+            run_cmd(["playerctl", "-p", player, "pause"])
+            if player not in seen:
+                paused_by_us.append(player)
+                seen.add(player)
+                print(f"Paused {player}", flush=True)
+
+
+def resume_paused(paused_by_us: list[str]) -> None:
+    for player in paused_by_us:
+        if player_status(player) == "Paused":
+            run_cmd(["playerctl", "-p", player, "play"])
+            print(f"Resumed {player}", flush=True)
+    paused_by_us.clear()
+
+
+def main() -> int:
+    signal.signal(signal.SIGTERM, handle_stop)
+    signal.signal(signal.SIGINT, handle_stop)
+
+    paused_by_us: list[str] = []
+    mic_active = False
+    resume_at: float | None = None
+
+    while running:
+        try:
+            proc = subprocess.Popen(
+                ["pactl", "subscribe"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                bufsize=1,
+            )
+        except OSError as exc:
+            print(f"Failed to start pactl subscribe: {exc}", file=sys.stderr, flush=True)
+            time.sleep(RECONNECT_DELAY_S)
+            continue
+
+        assert proc.stdout is not None
+        fd = proc.stdout.fileno()
+        os.set_blocking(fd, False)
+
+        # Evaluate initial state once per connection
+        now_active = has_active_mic_capture()
+        if now_active and not mic_active:
+            pause_playing(paused_by_us)
+        mic_active = now_active
+
+        buf = ""
+        while running and proc.poll() is None:
+            timeout = None
+            if resume_at is not None:
+                timeout = max(0.0, resume_at - time.monotonic())
+            readable, _, _ = select.select([fd], [], [], timeout)
+
+            if readable:
+                try:
+                    chunk = os.read(fd, 4096).decode("utf-8", errors="replace")
+                except BlockingIOError:
+                    chunk = ""
+                if not chunk:
+                    break
+                buf += chunk
+                lines = buf.splitlines(keepends=False)
+                if not buf.endswith("\n"):
+                    buf = lines.pop() if lines else ""
+                else:
+                    buf = ""
+
+                if any("source-output" in line for line in lines):
+                    active = has_active_mic_capture()
+                    if active:
+                        resume_at = None
+                        if not mic_active:
+                            mic_active = True
+                            pause_playing(paused_by_us)
+                    elif mic_active:
+                        mic_active = False
+                        resume_at = time.monotonic() + RESUME_DELAY_S
+
+            if resume_at is not None and time.monotonic() >= resume_at:
+                resume_at = None
+                if not has_active_mic_capture() and paused_by_us:
+                    resume_paused(paused_by_us)
+
+        proc.terminate()
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+        if running:
+            time.sleep(RECONNECT_DELAY_S)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

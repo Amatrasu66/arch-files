@@ -158,12 +158,28 @@ This guide covers common issues, diagnostics, and operational remedies for the `
 * **Symptom:** Repeated GPU crashes or software-rendering fallback in Brave.
 * **Fix:** Keep `~/.config/brave-flags.conf` minimal (`--ozone-platform-hint=auto` and `--force-dark-mode`). Avoid `VaapiVideoDecodeLinuxGL`, `VaapiVideoDecoder`, `--ignore-gpu-blocklist`, and `--enable-zero-copy` on Skylake.
 
-### 6.2 Bluetooth Headset Mic / SCO Errors (Intel 7265)
-* **Symptom:** Headset microphone drops or produces SCO errors during calls (e.g., Google Meet).
-* **Fix:** Ensure `configs/audio/wireplumber/51-disable-bt-autoswitch.conf` is deployed to `~/.config/wireplumber/wireplumber.conf.d/` (`bluez5.enable-msbc = false`, `bluez5.enable-hw-volume = true`), then restart WirePlumber:
-  ```bash
-  systemctl --user restart wireplumber
-  ```
+### 6.2 Bluetooth Headset Mic, `bluez 5.88` Crash & RTKit `SIGKILL` (Intel 7265)
+* **Symptom:** Headset microphone drops, produces SCO errors, or WirePlumber crashes with `status=9/KILL` (`RLIMIT_RTTIME`) triggering a `bluez 5.88` `avdtp.c:cancel_request()` segfault (which can leave Brave's audio service stuck showing "try restarting your device").
+* **Fix:**
+  1. Keep `rtkit` and `alsa-utils` installed with `rtkit-daemon.service` enabled, and ensure `/etc/bluetooth` has mode `755`.
+  2. Deploy `configs/misc/systemd-user/wireplumber.service.d/disable-rtkit.conf` (`Environment=DISABLE_RTKIT=1`) so `pipewire` and `pipewire-pulse` keep `RR 20` realtime scheduling while WirePlumber runs as normal `TS`.
+  3. Deploy `configs/audio/wireplumber/51-disable-bt-autoswitch.conf` (`bluetooth.autoswitch-to-headset-profile = true`, `bluez5.enable-msbc = false`, `bluez5.enable-hw-volume = true`).
+  4. Restart services:
+     ```bash
+     systemctl --user daemon-reload
+     systemctl --user restart wireplumber
+     ```
+  5. Optional: `mic-auto-pause.service` (`~/.local/bin/mic-auto-pause`) automatically pauses active MPRIS media while the mic is recording and resumes only what it paused after `1.0 s`.
+
+### 6.10 Git Push Failures (`GH007`, SSH `pushinsteadof`, Hooks Disabled)
+* **Symptom:** Automated agents or CLI pushes fail with `GH007: Your push would publish a private email address` or `Permission denied (publickey)` on HTTPS remotes.
+* **Fix:**
+  * Set global `user.email` to your GitHub noreply address (`<id>+<user>@users.noreply.github.com`), `init.defaultBranch = main`, and `core.excludesfile = ~/.config/git/ignore`.
+  * Remove stray per-repo `url.git@github.com:.pushinsteadof=https://github.com/` rewrites (so HTTPS uses `gh auth git-credential`), remove outdated per-repo `user.email` overrides, and remove `core.hookspath=/dev/null` unless intentionally bypassing hooks.
+
+### 6.11 Niri Blur Load on Intel HD Graphics 520 (Skylake)
+* **Observation:** With `scale 1.4` fractional scaling and `xray false`, 3 blurred windows keep Niri around `10%` avg / `29%` 1-thread burst CPU and push HD 520 clocks to `900–1000 MHz`.
+* **Mitigation:** Switch `xray false` → `xray true` to blur only the static wallpaper, limit browser blur to `match is-focused=false`, or reduce global `blur { passes 2 }`.
 
 ### 6.3 File Chooser Still Opens GTK Instead of Luciole
 * **Fix:** Verify `~/.config/environment.d/20-luciole-portal.conf` (`GTK_USE_PORTAL=1`) and `org.freedesktop.impl.portal.FileChooser=luciole` in `~/.config/xdg-desktop-portal/{niri-,}portals.conf`, then restart portals:
