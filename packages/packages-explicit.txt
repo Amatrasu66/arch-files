@@ -12,7 +12,10 @@ brave-bin 1:1.101.68-1
 brightnessctl 0.5.1-3
 btop 1.4.8-1
 cava 1.0.0-2
+clang 23.1.7-4
 claude-desktop 20.3155.1-1
+cmake 4.5.2-1
+devtools 1:1.5.3-1
 discord 1:1.0.177-1
 edk2-ovmf 202611-1
 efibootmgr 18-4
@@ -50,6 +53,7 @@ libva-utils 2.24.0-1
 linux 7.3.11.arch1-2
 linux-firmware 20261224-1
 linux-lts 6.18.71-2
+lld 23.1.7-4
 lsof 4.99.7-1
 luciole 1.3.0-1
 mako 1.11.0-1
@@ -61,6 +65,7 @@ mpv 1:0.42.0-4
 nano 9.4-1
 neovim 0.13.0-1
 networkmanager 1.58.1-3
+ninja 1.13.2-3
 niri 26.04-2
 nodejs 26.15.1-1
 npm 12.2.3-1
@@ -76,8 +81,9 @@ polkit-gnome 0.105-12
 python-pip 26.3.1-1
 python-pipx 1.22.0-1
 python-virtualenv 21.14.7-1
+qemu-base 11.2.0-1
 qemu-system-x86 11.2.0-1
-quickshell 0.3.2-1
+quickshell 0.3.2-1.1
 reaper 7.86-1
 ripgrep 16.0.0-1
 skwd-deck-bin 1.0.0_beta.29-1
@@ -90,6 +96,7 @@ sudo 1.9.17.p2-7
 swaybg 1.2.2-1
 swaylock 1.8.6-1
 sysstat 12.8.0-1
+t3code-bin 0.1.18-1
 tailscale 1.106.6-1
 tree 2.3.2-1
 tree-sitter-cli 0.26.9-1

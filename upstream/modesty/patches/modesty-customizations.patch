@@ -3628,10 +3628,10 @@ index 9b82c02..58d207a 100644
      NumberAnimation {id: arrivalMotion; target: root; property: "arrival"; to: 1; duration: root.transitionDuration; easing.type: Easing.OutCubic}
      NumberAnimation {id: departureMotion; target: root; property: "departure"; to: 1; duration: root.transitionDuration; easing.type: Easing.InOutCubic}
 diff --git a/modules/settings/ShortcutSettings.qml b/modules/settings/ShortcutSettings.qml
-index a6db54b..69c3685 100644
+index a6db54b..87bdd7a 100644
 --- a/modules/settings/ShortcutSettings.qml
 +++ b/modules/settings/ShortcutSettings.qml
-@@ -1,68 +1,312 @@
+@@ -1,68 +1,303 @@
  import QtQuick
  import QtQuick.Controls
  import QtQuick.Layouts
@@ -3639,6 +3639,7 @@ index a6db54b..69c3685 100644
  import qs.components
  import qs.services
  import qs.theme
++import "../../services/ShortcutSearch.js" as ShortcutSearch
 +
  ColumnLayout {
 -    function reveal(key){return search;}
@@ -3714,22 +3715,12 @@ index a6db54b..69c3685 100644
 -        const pill=Bindings.actions.map(a=>({key:"pill:"+a.id,id:a.id,label:a.label,chord:Bindings.assignments[a.id]||"",group:"Pill",native:false}));
 -        const query=search.text.trim().toLowerCase();
 -        return desktop.concat(pill).filter(b=>query?(b.label+" "+b.chord+" "+b.group).toLowerCase().includes(query):b.group===root.category);
-+        const query = search.text.trim().toLowerCase();
-+        const terms = query ? query.split(/\s+/).filter(Boolean) : [];
-+        return (root.registryList || []).filter(item => {
++        const pool = (root.registryList || []).filter(item => {
 +            if (root.scopeFilter === "global" && item.scope !== "global") return false;
 +            if (root.scopeFilter === "app" && item.scope === "global") return false;
-+            if (root.category !== "All" && item.category !== root.category) return false;
-+            if (terms.length === 0) return true;
-+            const fullText = [
-+                item.action || "",
-+                item.description || "",
-+                item.application || "",
-+                item.category || "",
-+                (item.keys || []).join(" ")
-+            ].join(" ").toLowerCase();
-+            return terms.every(t => fullText.includes(t));
++            return true;
 +        });
++        return ShortcutSearch.filterAndRank(pool, search.text, root.category, "All");
      }
 -    Component.onCompleted:Bindings.refreshDesktop()
 -    EntryField {id:search;objectName:"custom-search-shortcuts";Layout.fillWidth:true;placeholderText:"Search shortcuts";onTextChanged:root.editing=""}
@@ -3745,7 +3736,7 @@ index a6db54b..69c3685 100644
 +            id: search
 +            objectName: "custom-search-shortcuts"
 +            Layout.fillWidth: true
-+            placeholderText: "Search shortcuts, keys, or apps"
++            placeholderText: "Search by key, app, or what you want to do"
          }
 -    }
 -    PanelText {Layout.fillWidth:true;visible:!!Bindings.error;text:Bindings.error;color:Theme.red;font.pixelSize:12;wrapMode:Text.Wrap;elide:Text.ElideNone}
@@ -4026,7 +4017,7 @@ index aa9b1c1..7958916 100644
 +  "qtPackages": ["qt6-base", "qt6-declarative", "qt6-wayland"]
  }
 diff --git a/scripts/bluetooth.py b/scripts/bluetooth.py
-index dd56cd0..075fb23 100644
+index dd56cd0..04121c4 100644
 --- a/scripts/bluetooth.py
 +++ b/scripts/bluetooth.py
 @@ -3,10 +3,15 @@
@@ -4049,6 +4040,51 @@ index dd56cd0..075fb23 100644
  
  BLUEZ = 'org.bluez'
  AGENT = 'org.bluez.Agent1'
+@@ -158,8 +163,42 @@ def main():
+         return False
+     GLib.timeout_add_seconds(90 if mode == 'pair' else 40, expired)
+ 
+-    def connect():
+-        device.Connect(reply_handler=lambda: done(), error_handler=failed, timeout=35)
++    def connect(attempt=0):
++        adapter = dbus.Interface(bus.get_object(BLUEZ, path.rsplit('/', 1)[0]), 'org.bluez.Adapter1')
++        props = dbus.Interface(obj, PROPS)
++
++        def is_busy_error(error):
++            name = error.get_dbus_name() if hasattr(error, 'get_dbus_name') else ''
++            msg = str(error)
++            return 'InProgress' in name or 'br-connection-busy' in msg or 'InProgress' in msg
++
++        def on_connect_error(error):
++            if finished:
++                return
++            try:
++                if bool(props.Get(DEVICE, 'Connected')):
++                    done()
++                    return
++            except Exception:
++                pass
++            if is_busy_error(error) and attempt < 3:
++                def retry():
++                    if not finished:
++                        connect(attempt + 1)
++                    return False
++                GLib.timeout_add_seconds(2, retry)
++                return
++            if is_busy_error(error):
++                done(False, 'Device is busy reconnecting. Wait a few seconds and try again.')
++                return
++            failed(error)
++
++        if attempt == 0:
++            try:
++                adapter.StopDiscovery()
++            except Exception:
++                pass
++        device.Connect(reply_handler=lambda: done(), error_handler=on_connect_error, timeout=35)
+ 
+     if mode == 'pair':
+         manager = dbus.Interface(bus.get_object(BLUEZ, '/org/bluez'), 'org.bluez.AgentManager1')
 diff --git a/scripts/calculator.py b/scripts/calculator.py
 index 3d22a2f..22d0c71 100644
 --- a/scripts/calculator.py
@@ -5252,10 +5288,10 @@ index 97aeb66..d8b0a03 100644
          if (!(key in defaults)) return;
          if (typeof defaults[key] === "boolean" && typeof value !== "boolean") return;
 diff --git a/services/Radio.qml b/services/Radio.qml
-index 94deb0f..2f3f2f5 100644
+index 94deb0f..dbe5158 100644
 --- a/services/Radio.qml
 +++ b/services/Radio.qml
-@@ -20,22 +20,40 @@ Singleton {
+@@ -20,22 +20,41 @@ Singleton {
      readonly property bool busy: operation.running
      property bool receivedResult: false
      property bool scanRequested: false
@@ -5286,6 +5322,7 @@ index 94deb0f..2f3f2f5 100644
          if (preview) { error = "Preview — Bluetooth changes are disabled"; return; }
          if (!device || busy) return;
 -        error = ""; prompt = ""; code = ""; receivedResult = false;
++        if (isScanning) stopScan();
 +        error = ""; prompt = ""; code = ""; receivedResult = false; helperStderr = "";
          deviceName = device.name;
          status = action === "pair" ? "Pairing with " + deviceName + "…" : action === "connect" ? "Connecting…" : action === "disconnect" ? "Disconnecting…" : "Forgetting device…";
@@ -5298,7 +5335,7 @@ index 94deb0f..2f3f2f5 100644
      Process {
          id: operation
          stdinEnabled: true
-@@ -49,6 +67,19 @@ Singleton {
+@@ -49,6 +68,19 @@ Singleton {
                  } catch (e) { root.error = "Could not read the Bluetooth response"; }
              }
          }

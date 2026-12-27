@@ -9,7 +9,7 @@ All keybindings are centralized in Niri (`~/.config/niri/config.kdl`) using `Mod
 | `Mod + D` / `Mod + Space` | Application Launcher | `fuzzel` |
 | `Mod + A` | Modesty App Launcher | `quickshell ipc call island toggle launcher` |
 | `Mod + Shift + Space` | Universal Command Canvas | `quickshell ipc call canvas toggle` |
-| `Mod + Shift + /` (`Mod + ?`) | Universal Shortcut Reference | `quickshell ipc call shortcuts toggle` |
+| `Mod + Shift + /` (`Mod + ?`) | Universal Shortcut Reference (with intent search) | `quickshell ipc call shortcuts toggle` |
 | `Mod + I` | Toggle Dynamic Island | `quickshell ipc call island toggle island` |
 | `Mod + B` | Bluetooth Menu | `quickshell ipc call island toggle bluetooth` |
 | `Mod + Shift + W` | Wi-Fi Menu | `quickshell ipc call island toggle wifi` |

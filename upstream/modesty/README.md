@@ -32,7 +32,8 @@ upstream/modesty/
     └── services/
         ├── CommandHistory.qml
         ├── CommandProviders.js
-        └── Compositor.qml
+        ├── Compositor.qml
+        └── ShortcutSearch.js
 ```
 
 ## How It Is Deployed

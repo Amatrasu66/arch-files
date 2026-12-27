@@ -10,8 +10,11 @@
 | **Git** | `~/.gitconfig` | `configs/shell/gitconfig.template` | INI | Sanitized Template | Git author name and email | `git` | No | Yes (User credentials sanitized) |
 | **Brave** | `~/.config/brave-flags.conf` | `configs/browsers/brave-flags.conf` | Conf | Customized | Safe Wayland Ozone & dark-mode flags for Skylake HD 520 | `brave-bin` | Yes (Intel Skylake) | No |
 | **Chrome** | `~/.config/chrome-flags.conf` | `configs/browsers/chrome-flags.conf` | Conf | Customized | Wayland Ozone and IME flags | `google-chrome` | No | No |
+| **Claude Desktop** | `~/.config/claude-desktop-flags.conf` | `configs/browsers/claude-desktop-flags.conf` | Conf | Customized | Secret-service keyring flag (`--password-store=gnome-libsecret`) | `claude-desktop` | No | No |
+| **VS Code** | `~/.config/code-flags.conf` | `configs/browsers/code-flags.conf` | Conf | Customized | Wayland Ozone and IME flags | `visual-studio-code-bin` | No | No |
+| **Discord** | `~/.local/share/applications/discord.desktop` | `configs/browsers/discord.desktop` | Desktop | Customized | User override adding Wayland Ozone and IME flags | `discord` | No | No |
 | **Electron** | `~/.config/electron-flags.conf` | `configs/browsers/electron-flags.conf` | Conf | Customized | Wayland Ozone and IME flags for Electron apps | Electron apps | No | No |
-| **MIME** | `~/.config/mimeapps.list` | `configs/browsers/mimeapps.list` | Desktop | Customized | Default applications (`luciole`, `brave`, `antigravity-app`, `alma`, etc.) | Core desktop | No | No |
+| **MIME** | `~/.config/mimeapps.list` | `configs/browsers/mimeapps.list` | Desktop | Customized | Default applications (`luciole`, `brave`, `antigravity-app`, `alma`, `t3code`, etc.) | Core desktop | No | No |
 | **Nautilus Hide** | `~/.local/share/applications/org.gnome.Nautilus.desktop` | `configs/file-manager/org.gnome.Nautilus.desktop` | Desktop | Customized | Hides Nautilus desktop entry in favor of Luciole | `luciole` | No | No |
 | **Thunar** | `~/.config/Thunar/uca.xml` | `configs/file-manager/uca.xml` | XML | Preserved | Historical Thunar custom right-click actions | `thunar` | No | No |
 | **Thunar Accels** | `~/.config/Thunar/accels.scm` | `configs/file-manager/accels.scm` | Scheme | Preserved | Historical Thunar keyboard shortcuts | `thunar` | No | No |

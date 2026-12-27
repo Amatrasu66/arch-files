@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.2.0] - 2026-12-27
+### Intent Search, Bluetooth Fix, App Launch Optimization & System Cleanup
+- **Modesty Intent Search (`upstream/modesty/`)**: Added `services/ShortcutSearch.js` (stopword filtering, concept/synonym expansion, `Mod`/`Win`/`Meta` to `Super` aliases, light stemming, typo tolerance, relevance ranking, and noise trimming) and wired it into `ShortcutReference.qml` and `ShortcutSettings.qml` (`modesty-customizations.patch`). Searching natural-language phrases (such as `"see what all apps i have installed in one place"`) now ranks **Best matches** at the top instead of requiring exact substrings.
+- **Modesty Bluetooth Fix (`upstream/modesty/patches/modesty-customizations.patch`)**: Updated `services/Radio.qml` and `scripts/bluetooth.py` to stop active scanning before connecting, track `isScanning`/`helperStderr`, add a `cancelFallback` timer, and retry transient `org.bluez.Error.InProgress: br-connection-busy` errors (verified with CMF Buds).
+- **Flags & Desktop Entries (`configs/browsers/`, `scripts/modules/browsers.sh`)**: Added `claude-desktop-flags.conf` (`--password-store=gnome-libsecret`), `code-flags.conf` (`--ozone-platform-hint=auto`, `--enable-wayland-ime`), `discord.desktop` Wayland override, and synced `mimeapps.list` (`x-scheme-handler/t3code=com.t3tools.T3Code.desktop`).
+- **Startup & AppImage Optimizations (Live Host)**:
+  - **OpenCode Desktop**: Extracted the `299 MB` AppImage once to `~/.local/share/opencode/squashfs-root` (removed `--appimage-extract-and-run`), checkpointed `opencode.db`, removed stale CLI `2.2.7-x64` (`247 MB`, keeping `v2.6.7`), and removed `.bak` desktop file.
+  - **Orca**: Extracted `orca-linux.AppImage` (`1.4.324`) to `~/Applications/Orca/app/`, dropped old `1.4.290` `squashfs-root`, repointed `~/.local/bin/orca-ide` directly to `resources/bin/orca-ide` (skipping the `5 s` poll loop), and cleared `~/.cache/orca/appimage/` (`922 MB`).
+  - **Alma**: Extracted `0.4.3064` to `~/Applications/alma/app/`, replaced broken `0.4.3060` wrapper/symlink with a clean launcher script, updated URL handler, and cleared `~/.alma/npm-cache` (`427 MB`).
+  - **Hermes Desktop**: Set `HERMES_DISABLE_LAZY_INSTALLS=1` with the packaged binary (dropping `default-plugins` preflight from `20.1 s` to `0.2–0.3 s` while preserving on-demand gateway mode and all 6 plugins) and cleared `pnpm`/`uv` package caches (`~1.3 GB`).
+- **System Cleanup (`~15 GB` Total Reclaimed, `79G` → `64G` used)**:
+  - Removed 6 stale `wine-extension-*.desktop` files and corrupt empty `~/.local/share/mime/mime.cache` (fixing Chromium/Electron `ALIAS_LIST_OFFSET=44` error).
+  - Removed 12 stale Fontconfig `cache-7` files and rebuilt with `fc-cache -f`.
+  - Removed dead autostart `~/.config/autostart/com.google.Gemini.desktop` and leftover `~/.config/Gemini` (`62 MB`).
+  - Resized oversized launcher icons to `256x256` (`orca.png`, `tunebox.png`, `com.t3tools.T3Code.desktop.png`) and removed `mochy.png.bak-1024`.
+  - Compacted `cliphist` DB (`237 MB` → `32 KB`) and expanded `~/.config/swaylock/config` `image=` path to match `skwd-walld`'s `swaylock.json` sync target.
+  - Removed Claude Desktop's broken `6.6 GB` Cowork VM bundle (`vsock` module not loaded), Discord's unused `912 MB` `phoenix-2.0.101321` staged build and caches (`1.5G` → `574M`, keeping active `app-1.0.174`), stale `agy.*.old` (`353 MB`), leftover `~/Applications/*.tar.gz` archives (`118 MB`), Trash (`30 MB`), orphaned `~/.local/share/umu` (`1.5 GB`), `~/.cache/yay/*` (`2.5 GB`), and ran `pnpm store prune` (`899 MB`).
+  - Left Brave, Antigravity live caches, `~/.cache/codex-runtimes`, and `~/.cache/huggingface` untouched.
+- **Packages**: Updated `packages/packages-explicit.txt` (`124` explicit: `112` native + `12` AUR, `976` total) and `packages/packages-foreign.txt` (added `t3code-bin 0.1.18-1`).
+- **Docs & Validation**: Added `services/ShortcutSearch.js` check to `scripts/validate.sh`; updated `README.md`, `upstream/modesty/README.md`, `docs/CUSTOMIZATIONS.md`, `docs/DOTFILES_INVENTORY.md`, `docs/KEYBINDINGS.md`, `docs/TROUBLESHOOTING.md`, and `packages/package-notes.md`.
+
 ## [1.1.0] - 2026-12-26
 ### Live System Sync (Desktop, Modesty, Wallpaper, Neovim, Packages)
 - **Niri**: Frosted warm-mocha focus ring gradient, `draw-border-with-background false`, `antigravity-app` blur/opacity rule, `modesty-window-switcher` layer rule, native `recent-windows` Alt+Tab previews, `hotkey-overlay { skip-at-startup }`, `Mod+Shift+Slash` bound to Universal Shortcut Reference, and `Mod+Shift+Q` bound to `niri-kill-focused-app`.

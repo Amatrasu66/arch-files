@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.theme
+import "../../services/ShortcutSearch.js" as ShortcutSearch
 
 PanelWindow {
     id: window
@@ -204,33 +205,22 @@ PanelWindow {
     }
 
     readonly property var matchingItems: {
-        const query = searchQuery.trim().toLowerCase();
-        const terms = query ? query.split(/\s+/).filter(Boolean) : [];
-        return scopedPool.filter(item => {
-            if (activeCategory !== "All Shortcuts" && item.category !== activeCategory) return false;
-            if (terms.length === 0) return true;
-            const haystack = [
-                item.action || "",
-                item.description || "",
-                item.application || "",
-                item.category || "",
-                (item.keys || []).join(" ")
-            ].join(" ").toLowerCase();
-            return terms.every(t => haystack.includes(t));
-        });
+        return ShortcutSearch.filterAndRank(scopedPool, searchQuery, activeCategory, "All Shortcuts");
     }
 
     readonly property var displayRows: {
         const items = matchingItems;
         if (items.length === 0) return [];
         const rows = [];
-        const showHeaders = true;
-        if (activeCategory !== "All Shortcuts") {
+        const isSearching = !!searchQuery.trim();
+        if (isSearching || activeCategory !== "All Shortcuts") {
             rows.push({
                 isHeader: true,
-                title: activeCategory,
+                title: isSearching
+                    ? (activeCategory !== "All Shortcuts" ? "Best matches in " + activeCategory : "Best matches")
+                    : activeCategory,
                 count: items.length,
-                showReset: !!searchQuery.trim() || scopeFilter !== "all" || activeCategory !== "All Shortcuts"
+                showReset: isSearching || scopeFilter !== "all" || activeCategory !== "All Shortcuts"
             });
             for (let i = 0; i < items.length; i++) {
                 rows.push({
@@ -821,7 +811,7 @@ PanelWindow {
                                         PanelText {
                                             anchors.fill: parent
                                             verticalAlignment: Text.AlignVCenter
-                                            text: "Search shortcuts, keys, or apps"
+                                            text: "Search by key, app, or what you want to do"
                                             color: window.mutedText
                                             font.pixelSize: 13
                                             visible: !searchField.text
@@ -1039,7 +1029,7 @@ PanelWindow {
                                         }
 
                                         Text {
-                                            visible: delegateRoot.index === 0 && window.matchingItems.length > 0 && window.activeCategory === "All Shortcuts"
+                                            visible: delegateRoot.index === 0 && window.matchingItems.length > 0 && window.activeCategory === "All Shortcuts" && !window.searchQuery.trim()
                                             text: window.matchingItems.length + " matching"
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11

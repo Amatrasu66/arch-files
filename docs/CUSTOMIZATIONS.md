@@ -14,7 +14,8 @@ This document catalogs every behavioral and visual customization implemented acr
 ## 2. Modesty Dynamic Island (QuickShell)
 - **Top Center Dynamic Island**: Collapsed idle state showing media status, clock, and system stats; patch expanded to 51 modified files including `MediaCard.qml`, `Media.qml`, `CalendarMenu.qml`, `ClockViewport.qml`, `TrayMenu.qml`, `RecorderMenu.qml`, `Stage.qml`, and `recording.py`.
 - **Hover & Expand**: Interactively opens control center, audio slider, network list, and settings.
-- **Custom Additions**: `AiAgentPill.qml` (`ai-agent-status.py` with `/proc` ancestor matching), `BatteryPill.qml` (peripheral battery polling with anti-flicker cache), `Keycap.qml` (shared keycap UI primitive), `WindowSwitcher.qml`, and `ShortcutReference.qml` (`sync_shortcuts.py` parsing Niri `recent-windows`, Luciole, SKWD-Wall, and Neovim).
+- **Custom Additions**: `AiAgentPill.qml` (`ai-agent-status.py` with `/proc` ancestor matching), `BatteryPill.qml` (peripheral battery polling with anti-flicker cache), `Keycap.qml` (shared keycap UI primitive), `WindowSwitcher.qml`, `ShortcutReference.qml` (`sync_shortcuts.py` parsing Niri `recent-windows`, Luciole, SKWD-Wall, and Neovim), and `ShortcutSearch.js` (local intent search with stopwords, synonyms, key aliases, stemming, typo tolerance, and relevance ranking shared by `ShortcutReference.qml` and `ShortcutSettings.qml`).
+- **Bluetooth Reliability**: `services/Radio.qml` and `scripts/bluetooth.py` stop active scanning before connecting, surface helper stderr, add a cancel timeout fallback, and retry transient `br-connection-busy` BlueZ errors.
 - **Lock Screen**: Native Wayland session lock implementation in `LockContent.qml`.
 
 ## 3. Terminal (Kitty) & Launcher (Fuzzel)
@@ -30,9 +31,10 @@ This document catalogs every behavioral and visual customization implemented acr
 
 ## 5. Browsers, File Manager & Portals
 - **Brave**: Safe Wayland Ozone flags (`--ozone-platform-hint=auto`, `--force-dark-mode`); aggressive VA-API/zero-copy flags removed to avoid Skylake GPU crashes.
-- **Chrome & Electron**: Dedicated `chrome-flags.conf` and `electron-flags.conf` with Wayland IME support.
+- **Chrome, Claude, VS Code, Discord & Electron**: Dedicated `chrome-flags.conf`, `electron-flags.conf`, `code-flags.conf` (Wayland Ozone + IME), `claude-desktop-flags.conf` (`--password-store=gnome-libsecret`), and `discord.desktop` Wayland override.
 - **Luciole File Manager**: Default `inode/directory` handler and `org.freedesktop.impl.portal.FileChooser=luciole` portal backend, with `GTK_USE_PORTAL=1` (`20-luciole-portal.conf`) and Nautilus hidden (`org.gnome.Nautilus.desktop`).
-- **MIME Associations**: Added URL handlers for `alma`, `claude-cli`, `codex`, `browndust2`, updated `antigravity-app.desktop`, and `text/javascript` → VS Code.
+- **MIME Associations**: Added URL handlers for `alma`, `claude-cli`, `codex`, `browndust2`, `t3code`, updated `antigravity-app.desktop`, and `text/javascript` → VS Code.
+- **Startup & AppImage Optimizations**: OpenCode Desktop, Orca, and Alma run from extracted directories rather than `--appimage-extract-and-run` or FUSE mounts; `orca-ide` links directly to `resources/bin/orca-ide`; Hermes launches its packaged binary with `HERMES_DISABLE_LAZY_INSTALLS=1`.
 
 ## 6. Audio, Editor & System
 - **WirePlumber**: `51-disable-bt-autoswitch.conf` disables mSBC wideband SCO (`bluez5.enable-msbc = false`) while keeping HFP/HSP and hardware volume enabled for Intel 7265 stability.

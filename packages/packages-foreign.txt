@@ -7,5 +7,6 @@ helium-browser-bin 0.23.4.1-1
 skwd-deck-bin 1.0.0_beta.29-1
 skwd-paper-bin 1.0.0_beta.29-1
 skwd-wall-v2-bin 1.0.0_beta.29-1
+t3code-bin 0.1.18-1
 visual-studio-code-bin 1.151.1-2
 yay-bin 13.1.1-1

@@ -178,6 +178,33 @@ This guide covers common issues, diagnostics, and operational remedies for the `
   ~/.local/bin/skwd-prepare-missing
   ```
 
+### 6.5 Modesty Bluetooth Fails with `org.bluez.Error.InProgress: br-connection-busy`
+* **Symptom:** Connecting saved headphones/earbuds while discovery is active fails with `br-connection-busy`.
+* **Fix:** Apply the updated `services/Radio.qml` and `scripts/bluetooth.py` from `upstream/modesty/patches/modesty-customizations.patch` (stops scanning before calling `Connect()`, retries transient busy errors up to 3 times with 2 s delay, and surfaces stderr on exit), then restart `quickshell.service`.
+
+### 6.6 `Invalid mime.cache file does not contain null prior to ALIAS_LIST_OFFSET=44`
+* **Symptom:** Chromium/Electron apps print this error on every startup.
+* **Diagnosis:** Stale `~/.local/share/mime/mime.cache` (often left behind by removed Wine prefixes) is malformed while `/usr/share/mime/mime.cache` is valid.
+* **Fix:** Remove unused Wine `.desktop` handlers and delete `~/.local/share/mime` (if `~/.local/share/mime/packages/` is empty) or rebuild with `update-mime-database ~/.local/share/mime`.
+
+### 6.7 Fontconfig Cache Version Mismatch (`cache-7` vs `cache-12`)
+* **Symptom:** Bundled Electron/AppImage apps warn about newer Fontconfig caches and rescan system fonts.
+* **Fix:** Remove stale cache files and rebuild cleanly:
+  ```bash
+  rm -rf ~/.cache/fontconfig/* && fc-cache -f
+  ```
+
+### 6.8 `skwd-walld` Logs `Lockscreen setting changed outside Skwd`
+* **Diagnosis:** `swaylock.json` matches the literal expanded home path (`image=/home/<user>/.local/share/skwd-wall-v2/lockscreens/wallpaper.png`), so using `~/` triggers a mismatch warning on each wallpaper apply.
+* **Fix:** Replace `image=~/.local/...` with the expanded absolute path inside the deployed `~/.config/swaylock/config` (keep `~/` in the portable repo template).
+
+### 6.9 Slow AppImage Launches & Claude/Discord/Chrome Notes
+* **OpenCode / Orca / Alma:** Avoid `--appimage-extract-and-run` on large AppImages (`opencode-desktop` unpacks hundreds of MB to `/tmp` every launch). Extract once to a persistent directory and point launchers/desktop entries directly to `AppRun` (note: re-extract manually when upgrading).
+* **Claude Desktop:** Add `--password-store=gnome-libsecret` to `~/.config/claude-desktop-flags.conf` to resolve `safeStorage` warnings when `gnome-keyring-daemon` is running. Cowork's Linux VM requires `vhost_vsock`/`vsock`; without it, booting the VM fails immediately and the `6.6 GB` `vm_bundles/claudevm.bundle` can be deleted.
+* **Discord:** Dual builds (`app-1.0.174` and staged `phoenix-2.0.101321`) can coexist in `~/.config/discord/`. Check `~/.config/discord/updater_launcher.log` and the `Discord` symlink before removing the unused directory.
+* **Google Chrome "Duplicate" `.desktop` Files:** Both `google-chrome.desktop` and `com.google.Chrome.desktop` are owned by `google-chrome`. `com.google.Chrome.desktop` sets `NoDisplay=true` to satisfy XDG desktop portal reverse-DNS app ID requirements without creating a duplicate menu entry.
+* **Hermes Desktop:** Exporting `HERMES_DISABLE_LAZY_INSTALLS=1` and launching the packaged binary skips the `20 s` `default-plugins` preflight while keeping on-demand gateway mode.
+
 ---
 
 ## 7. Rollback & Disaster Recovery

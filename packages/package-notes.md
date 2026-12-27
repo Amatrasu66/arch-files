@@ -3,11 +3,11 @@
 ## Overview
 The reference system runs Arch Linux (x86_64) on a Lenovo ThinkPad E560.
 The package set is highly curated and minimal, consisting of:
-- **106 Explicit Native Packages** (via official Arch repositories, including `[multilib]` and `[ladybird]`)
-- **11 Explicit Foreign / AUR Packages** (managed via `yay-bin`; auto-built `yay-bin-debug` split package excluded from `packages-foreign.txt`)
+- **112 Explicit Native Packages** (via official Arch repositories, including `[multilib]` and `[ladybird]`)
+- **12 Explicit Foreign / AUR Packages** (managed via `yay-bin`; auto-built `yay-bin-debug` split package excluded from `packages-foreign.txt`)
 - **0 Flatpaks**
-- **813 Automatic Dependencies**
-- **Total Packages:** 930
+- **852 Automatic Dependencies**
+- **Total Packages:** 976
 
 ## Key Choices & Justifications
 
@@ -33,6 +33,6 @@ The package set is highly curated and minimal, consisting of:
 - Brave uses safe Wayland Ozone flags (`brave-flags.conf`); VA-API LinuxGL/zero-copy/ignore-gpu-blocklist flags were removed after repeated GPU process crashes on Skylake.
 
 ### 5. Development, AI & Virtualization
-- Runtime stack: `nodejs`, `npm`, `pnpm`, Python (`python-pip`, `uv`, `python-pipx`, `python-virtualenv`), `neovim` (LazyVim), `visual-studio-code-bin`, `github-cli`, `lazygit`, `tree-sitter-cli`, `jq`, `socat`, `android-udev`.
-- AI & Desktop apps: `antigravity`, `claude-desktop`, `openai-codex`, `discord`.
-- Virtualization & Networking: `qemu-system-x86`, `edk2-ovmf`, `virtiofsd`, `tailscale`.
+- Runtime stack: `nodejs`, `npm`, `pnpm`, `clang`, `lld`, Python (`python-pip`, `uv`, `python-pipx`, `python-virtualenv`), `neovim` (LazyVim), `visual-studio-code-bin`, `github-cli`, `lazygit`, `tree-sitter-cli`, `jq`, `socat`, `android-udev`.
+- AI & Desktop apps: `antigravity`, `claude-desktop`, `openai-codex`, `t3code-bin`, `discord`.
+- Virtualization & Networking: `qemu-base`, `qemu-system-x86`, `edk2-ovmf`, `virtiofsd`, `tailscale`.

@@ -98,6 +98,7 @@ REQUIRED_MODESTY_FILES=(
     "services/CommandHistory.qml"
     "services/CommandProviders.js"
     "services/Compositor.qml"
+    "services/ShortcutSearch.js"
     "integrations/compositor/capabilities.json"
     "integrations/compositor/CompositorAdapter.qml"
     "integrations/compositor/NiriAdapter.qml"

@@ -13,8 +13,10 @@ x-scheme-handler/mailto=helium.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 x-scheme-handler/codex=chatgpt.desktop
 x-scheme-handler/browndust2=browndust2-starter.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 
 [Added Associations]
 x-scheme-handler/antigravity=antigravity.desktop;antigravity-app.desktop;
 text/markdown=nvim.desktop;
 text/javascript=com.microsoft.VSCode.desktop;
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop;

@@ -39,7 +39,7 @@ Designed for automated inspection and deployment by human users or autonomous AI
 * **100% Path Portability**: Zero hardcoded user directories. All configurations and user systemd service units dynamically adapt to `$PATH`, `$USER_HOME`, and `%h`.
 * **Declarative Profiles**: Three distinct deployment profiles (`default`, `minimal`, `development`) tailored for varying workflow and hardware needs.
 * **Modular Execution**: 13 independently executable deployment modules with dry-run verification and automatic collision handling.
-* **Modesty Dynamic Island Integration**: Complete automated pipeline for upstream cloning, commit pinning (`690af8b`), patch application (`modesty-customizations.patch`, 51 modified files), and integration of 14 custom components.
+* **Modesty Dynamic Island Integration**: Complete automated pipeline for upstream cloning, commit pinning (`690af8b`), patch application (`modesty-customizations.patch`, 51 modified files), and integration of 15 custom components (including `ShortcutSearch.js` intent search).
 * **Zero-Risk Rollback**: Automatic pre-deployment snapshots and SHA256-verified rollback tools ensure that existing setups can be restored safely.
 
 ---
@@ -91,7 +91,8 @@ The desktop environment combines Niri's infinite scrollable tiling strip with Mo
 * **Desktop Shell**: **Modesty** (powered by **QuickShell / QtQuick / QML**)
   * Collapsed pill idle state dynamically expanding on hover or events.
   * Control Center submenus: Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), Sound (`pipewire`/`wireplumber`), Display scaling, and Power controls.
-  * Custom modules: `AiAgentPill.qml`, `BatteryPill.qml`, `Keycap.qml`, `WindowSwitcher.qml`, and `ShortcutReference.qml` (`sync_shortcuts.py`).
+  * Custom modules: `AiAgentPill.qml`, `BatteryPill.qml`, `Keycap.qml`, `WindowSwitcher.qml`, `ShortcutReference.qml` (`sync_shortcuts.py`), and `ShortcutSearch.js` (intent-based shortcut search with synonyms, key aliases, and typo tolerance).
+  * Bluetooth hardening: `Radio.qml` and `bluetooth.py` stop scanning before connecting and retry transient `br-connection-busy` errors.
 * **Terminal**: **Kitty 0.49**
   * Glassmorphism with `background_opacity 0.82`, `background_blur 1`, and `transparent_background_colors` for dark-grey tool blocks.
   * Catppuccin Mocha color scheme with custom cursor trails.
@@ -105,7 +106,7 @@ The desktop environment combines Niri's infinite scrollable tiling strip with Mo
   * 6 hours: Clean system poweroff.
 * **File Management**: **Luciole** as default file manager and XDG `FileChooser` portal (`GTK_USE_PORTAL=1`), with Nautilus hidden (Thunar config preserved historically).
 * **Editor**: **Neovim (LazyVim)** in Catppuccin Mocha (`configs/nvim/`) with LSP/Mason tooling and snippets.
-* **Default Web Browser**: **Brave Browser** with safe Skylake Wayland Ozone flags (plus `chrome-flags.conf` and `electron-flags.conf`).
+* **Default Web Browser**: **Brave Browser** with safe Skylake Wayland Ozone flags (plus `chrome-flags.conf`, `code-flags.conf`, `claude-desktop-flags.conf`, `discord.desktop`, and `electron-flags.conf`).
 
 ---
 
